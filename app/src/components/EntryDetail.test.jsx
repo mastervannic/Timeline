@@ -56,4 +56,15 @@ describe('EntryDetail', () => {
     fireEvent.click(screen.getByText('Test entry'))
     expect(closed).toBe(false)
   })
+
+  it('renders the entry image when the entry has media', () => {
+    const entryWithMedia = { ...entry, media: [{ type: 'image', url: 'https://example.com/photo.jpg' }] }
+    render(<EntryDetail entry={entryWithMedia} onClose={() => {}} />)
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'https://example.com/photo.jpg')
+  })
+
+  it('renders no image when the entry has no media', () => {
+    render(<EntryDetail entry={entry} onClose={() => {}} />)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
 })

@@ -9,6 +9,7 @@ export default function AddEntryForm({ onSubmit, onCancel }) {
   const [milestoneType, setMilestoneType] = useState('general')
   const [visibility, setVisibility] = useState('private')
   const [sharedWith, setSharedWith] = useState([])
+  const [imageUrl, setImageUrl] = useState('')
 
   useCloseOnEscape(onCancel)
 
@@ -23,7 +24,7 @@ export default function AddEntryForm({ onSubmit, onCancel }) {
       date,
       title,
       description,
-      media: [],
+      media: imageUrl.trim() ? [{ type: 'image', url: imageUrl.trim() }] : [],
       milestoneType,
       visibility,
       sharedWith: visibility === 'shared' ? sharedWith : [],
@@ -55,6 +56,13 @@ export default function AddEntryForm({ onSubmit, onCancel }) {
         <label className="flex flex-col text-sm">
           Description
           <textarea value={description} onChange={(e) => setDescription(e.target.value)}
+            className="border rounded px-2 py-1" />
+        </label>
+
+        <label className="flex flex-col text-sm">
+          Image URL
+          <input type="text" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)}
+            placeholder="https://..."
             className="border rounded px-2 py-1" />
         </label>
 

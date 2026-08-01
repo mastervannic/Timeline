@@ -1,5 +1,15 @@
 import { MOCK_FRIEND_ID } from './contacts'
 
+// Inline placeholder so seed data has no network dependency (offline dev, tests).
+const PLACEHOLDER_PHOTO_DATA_URL =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">' +
+      '<rect width="400" height="300" fill="#d9d2c5"/>' +
+      '<text x="50%" y="50%" font-family="sans-serif" font-size="20" fill="#8a7f6a" text-anchor="middle" dominant-baseline="middle">Biscuit</text>' +
+      '</svg>'
+  )
+
 export const seedEntries = [
   {
     id: 'seed-1',
@@ -54,7 +64,7 @@ export const seedEntries = [
     date: '2023-07-14',
     title: 'Adopted a cat',
     description: 'Meet Biscuit.',
-    media: [],
+    media: [{ type: 'image', url: PLACEHOLDER_PHOTO_DATA_URL }],
     milestoneType: 'photo',
     visibility: 'shared',
     sharedWith: [MOCK_FRIEND_ID],

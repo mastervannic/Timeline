@@ -3,6 +3,7 @@ import VisibilityBadge from './VisibilityBadge'
 
 export default function EntryDetail({ entry, viewerMode, onClose }) {
   useCloseOnEscape(onClose)
+  const image = entry.media?.[0]
 
   const handleBackdropClick = (event) => {
     if (event.target === event.currentTarget) onClose()
@@ -26,6 +27,9 @@ export default function EntryDetail({ entry, viewerMode, onClose }) {
             Close
           </button>
         </div>
+        {image && (
+          <img src={image.url} alt={entry.title} className="mt-4 w-full rounded-lg object-cover max-h-80" />
+        )}
         <p className="mt-4 text-gray-700">{entry.description}</p>
       </div>
     </div>
