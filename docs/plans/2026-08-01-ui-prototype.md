@@ -916,6 +916,16 @@ git commit -m "Add EntryDetail component"
 
 ## Task 10: Add-entry form modal
 
+> **Amendment (post-Task 9 review):** `EntryDetail` (Task 9) was updated after
+> its code review to dismiss via Escape key and backdrop click, using a shared
+> `useCloseOnEscape` hook at `app/src/lib/useCloseOnEscape.js` plus an
+> `onClick` handler on the outer backdrop div that checks
+> `event.target === event.currentTarget`. Reuse both here: call
+> `useCloseOnEscape(onCancel)` and add the same backdrop-click handler to
+> `AddEntryForm`'s outer div, so both modals share consistent dismiss behavior.
+> The code snippets below predate that change and don't include it — add it
+> when implementing.
+
 **Files:**
 - Create: `app/src/components/AddEntryForm.jsx`
 - Test: `app/src/components/AddEntryForm.test.jsx`
@@ -1128,7 +1138,7 @@ import EntryDetail from './components/EntryDetail'
 import AddEntryForm from './components/AddEntryForm'
 
 function AppShell() {
-  const { addEntry } = useTimeline()
+  const { addEntry, viewerMode } = useTimeline()
   const [selectedEntry, setSelectedEntry] = useState(null)
   const [showAddForm, setShowAddForm] = useState(false)
 
@@ -1137,7 +1147,11 @@ function AppShell() {
       <Header onAddEntry={() => setShowAddForm(true)} />
       <TimelineView onSelectEntry={setSelectedEntry} />
       {selectedEntry && (
-        <EntryDetail entry={selectedEntry} onClose={() => setSelectedEntry(null)} />
+        <EntryDetail
+          entry={selectedEntry}
+          viewerMode={viewerMode}
+          onClose={() => setSelectedEntry(null)}
+        />
       )}
       {showAddForm && (
         <AddEntryForm
