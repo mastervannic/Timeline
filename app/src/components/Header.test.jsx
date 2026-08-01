@@ -26,4 +26,19 @@ describe('Header', () => {
     fireEvent.click(screen.getByText('+ Add entry'))
     expect(called).toBe(true)
   })
+
+  it('marks the active viewer mode button with aria-pressed and updates it on click', () => {
+    render(
+      <TimelineProvider>
+        <Header onAddEntry={() => {}} />
+      </TimelineProvider>
+    )
+    expect(screen.getByText('Me')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Friend')).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(screen.getByText('Friend'))
+
+    expect(screen.getByText('Me')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('Friend')).toHaveAttribute('aria-pressed', 'true')
+  })
 })
