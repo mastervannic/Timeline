@@ -17,6 +17,7 @@ describe('AddEntryForm', () => {
       title: 'My memory',
       description: 'Details here',
       visibility: 'private',
+      milestoneType: 'general',
     })
     expect(submitted.id).toBeTruthy()
   })
