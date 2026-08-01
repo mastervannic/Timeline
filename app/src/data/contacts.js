@@ -1,5 +1,3 @@
-export const CURRENT_USER_ID = 'me'
-
 export const contacts = [
   { id: 'friend-1', name: 'Jordan Ellis' },
   { id: 'friend-2', name: 'Sam Okafor' },

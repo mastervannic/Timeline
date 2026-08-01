@@ -1,5 +1,5 @@
 import { useCloseOnEscape } from '../lib/useCloseOnEscape'
-import { VISIBILITY_LABELS } from '../lib/visibilityLabels'
+import VisibilityBadge from './VisibilityBadge'
 
 export default function EntryDetail({ entry, viewerMode, onClose }) {
   useCloseOnEscape(onClose)
@@ -18,11 +18,7 @@ export default function EntryDetail({ entry, viewerMode, onClose }) {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-semibold">{entry.title}</h2>
-              {viewerMode === 'me' && (
-                <span className="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600">
-                  {VISIBILITY_LABELS[entry.visibility]}
-                </span>
-              )}
+              <VisibilityBadge visibility={entry.visibility} viewerMode={viewerMode} />
             </div>
             <p className="text-sm text-gray-500">{entry.date}</p>
           </div>
