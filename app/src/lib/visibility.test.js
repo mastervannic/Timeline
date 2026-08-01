@@ -56,4 +56,50 @@ describe('getVisibleEntries', () => {
     const result = getVisibleEntries(entries, VIEWER_MODES.ME, 'friend-1')
     expect(result.map((e) => e.id)).toEqual(['2', '3', '1'])
   })
+
+  it('excludes entries with an unknown visibility value in Public mode (fail closed)', () => {
+    const entries = [
+      baseEntry({ id: '1', visibility: 'weird-unexpected-value' }),
+      baseEntry({ id: '2', visibility: 'public' }),
+    ]
+    const result = getVisibleEntries(entries, VIEWER_MODES.PUBLIC, 'friend-1')
+    expect(result.map((e) => e.id)).toEqual(['2'])
+  })
+
+  it('excludes entries with an unknown visibility value in Friend mode (fail closed)', () => {
+    const entries = [
+      baseEntry({ id: '1', visibility: 'weird-unexpected-value', sharedWith: ['friend-1'] }),
+      baseEntry({ id: '2', visibility: 'public' }),
+    ]
+    const result = getVisibleEntries(entries, VIEWER_MODES.FRIEND, 'friend-1')
+    expect(result.map((e) => e.id)).toEqual(['2'])
+  })
+
+  it('excludes a shared entry with missing/malformed sharedWith instead of throwing', () => {
+    const entries = [
+      baseEntry({ id: '1', visibility: 'shared', sharedWith: undefined }),
+      baseEntry({ id: '2', visibility: 'shared', sharedWith: null }),
+      baseEntry({ id: '3', visibility: 'public' }),
+    ]
+    expect(() => getVisibleEntries(entries, VIEWER_MODES.FRIEND, 'friend-1')).not.toThrow()
+    const result = getVisibleEntries(entries, VIEWER_MODES.FRIEND, 'friend-1')
+    expect(result.map((e) => e.id)).toEqual(['3'])
+  })
+
+  it('excludes shared entries when friendId is undefined, without throwing or accidentally matching', () => {
+    const entries = [
+      baseEntry({ id: '1', visibility: 'shared', sharedWith: ['friend-1'] }),
+      baseEntry({ id: '2', visibility: 'shared', sharedWith: [] }),
+      baseEntry({ id: '3', visibility: 'public' }),
+    ]
+    expect(() => getVisibleEntries(entries, VIEWER_MODES.FRIEND, undefined)).not.toThrow()
+    const result = getVisibleEntries(entries, VIEWER_MODES.FRIEND, undefined)
+    expect(result.map((e) => e.id)).toEqual(['3'])
+  })
+
+  it('returns an empty array for an empty entries list, regardless of viewer mode', () => {
+    expect(getVisibleEntries([], VIEWER_MODES.ME, 'friend-1')).toEqual([])
+    expect(getVisibleEntries([], VIEWER_MODES.FRIEND, 'friend-1')).toEqual([])
+    expect(getVisibleEntries([], VIEWER_MODES.PUBLIC, 'friend-1')).toEqual([])
+  })
 })
