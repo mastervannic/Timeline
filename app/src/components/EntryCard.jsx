@@ -1,8 +1,4 @@
-const VISIBILITY_LABELS = {
-  private: 'Private',
-  shared: 'Shared',
-  public: 'Public',
-}
+import { VISIBILITY_LABELS } from '../lib/visibilityLabels'
 
 export default function EntryCard({ entry, viewerMode, onSelect }) {
   return (

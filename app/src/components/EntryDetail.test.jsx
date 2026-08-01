@@ -25,4 +25,35 @@ describe('EntryDetail', () => {
     fireEvent.click(screen.getByText('Close'))
     expect(closed).toBe(true)
   })
+
+  it('shows the visibility badge when viewerMode is me', () => {
+    render(<EntryDetail entry={entry} viewerMode="me" onClose={() => {}} />)
+    expect(screen.getByText('Private')).toBeInTheDocument()
+  })
+
+  it('hides the visibility badge when viewerMode is not me', () => {
+    render(<EntryDetail entry={entry} viewerMode="friend" onClose={() => {}} />)
+    expect(screen.queryByText('Private')).not.toBeInTheDocument()
+  })
+
+  it('calls onClose when the Escape key is pressed', () => {
+    let closed = false
+    render(<EntryDetail entry={entry} onClose={() => { closed = true }} />)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(closed).toBe(true)
+  })
+
+  it('calls onClose when the backdrop is clicked', () => {
+    let closed = false
+    const { container } = render(<EntryDetail entry={entry} onClose={() => { closed = true }} />)
+    fireEvent.click(container.firstChild)
+    expect(closed).toBe(true)
+  })
+
+  it('does not call onClose when the content card itself is clicked', () => {
+    let closed = false
+    render(<EntryDetail entry={entry} onClose={() => { closed = true }} />)
+    fireEvent.click(screen.getByText('Test entry'))
+    expect(closed).toBe(false)
+  })
 })
