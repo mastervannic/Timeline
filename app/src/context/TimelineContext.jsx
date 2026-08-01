@@ -6,18 +6,21 @@ import { MOCK_FRIEND_ID } from '../data/contacts'
 
 const STORAGE_KEY = 'timeline-entries'
 
+// Contract: `entries` is always an array of full entry objects (see seedEntries.js
+// for the shape). addEntry only appends — there's no edit/delete yet. viewerMode
+// defaults to ME. Malformed or missing localStorage data falls back to seedEntries
+// rather than crashing.
 const TimelineContext = createContext(null)
 
 function loadInitialEntries() {
-  const stored = localStorage.getItem(STORAGE_KEY)
-  if (stored) {
-    try {
-      return JSON.parse(stored)
-    } catch {
-      return seedEntries
-    }
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (!stored) return seedEntries
+    const parsed = JSON.parse(stored)
+    return Array.isArray(parsed) ? parsed : seedEntries
+  } catch {
+    return seedEntries
   }
-  return seedEntries
 }
 
 export function TimelineProvider({ children }) {
@@ -25,7 +28,11 @@ export function TimelineProvider({ children }) {
   const [viewerMode, setViewerMode] = useState(VIEWER_MODES.ME)
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
+    } catch {
+      // Storage full or unavailable — in-memory state still works for this session.
+    }
   }, [entries])
 
   const addEntry = (entry) => dispatch({ type: ADD_ENTRY, payload: entry })
