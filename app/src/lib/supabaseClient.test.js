@@ -7,4 +7,17 @@ describe('supabaseClient', () => {
     expect(typeof supabase.from).toBe('function')
     expect(typeof supabase.auth.signUp).toBe('function')
   })
+
+  it('throws a descriptive error when env vars are missing', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', '')
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', '')
+    vi.resetModules()
+
+    await expect(import('./supabaseClient')).rejects.toThrow(
+      /Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY/
+    )
+
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
 })
