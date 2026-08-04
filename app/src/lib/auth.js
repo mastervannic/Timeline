@@ -4,6 +4,10 @@ export async function signUp({ email, password, username }) {
   const { data, error } = await supabase.auth.signUp({ email, password })
   if (error) return { error }
 
+  // If this insert fails, the auth user already exists with no profile row
+  // (no DB transaction spans both). Fixing that properly needs a
+  // handle_new_user trigger on auth.users, not client-side retry logic —
+  // tracked as a pre-launch follow-up, not addressed here.
   const { error: profileError } = await supabase
     .from('profiles')
     .insert({ id: data.user.id, username })
@@ -17,5 +21,6 @@ export async function logIn({ email, password }) {
 }
 
 export async function logOut() {
-  await supabase.auth.signOut()
+  const { error } = await supabase.auth.signOut()
+  return { error }
 }
