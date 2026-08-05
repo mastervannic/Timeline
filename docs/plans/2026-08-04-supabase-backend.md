@@ -467,6 +467,109 @@ git commit -m "Add AuthContext for session state"
 
 ---
 
+> **Amendment (2026-08-05, after Task 4):** Work paused here for a visual design pass — the app had been using plain default Tailwind styling with no real identity, and it was about to compound across three more UI surfaces (LoginForm, SignupForm, ContactsPanel). A design was worked out interactively via an Artifact preview and approved. See `docs/plans/2026-08-04-supabase-backend-design.md` for the full palette/typography spec if useful, and the memory note "project-visual-design" for the decision history. Summary:
+>
+> - **Palette**: slate neutrals (light) with a single blue accent used for ALL primary actions (Save, Log in, Sign up, Add entry) — replaces the prototype's inconsistent green/blue mix. Semantic colors (green=success, red=danger) stay distinct from the accent.
+> - **Dark mode is fully neutral grey** (background `#232326`, surface `#2B2B30`, surface-raised `#33333A`, border `#3E3E44`, border-strong `#4A4A52`) — explicitly NOT blue/navy-tinted, despite the accent being blue. Text/accent/success/danger keep their existing (slightly cool-toned) values in dark mode.
+> - **Typography**: Inter via the `@fontsource/inter` npm package (not a CDN link).
+> - **Layout/UX**: a timeline rail (vertical line + dot per entry) on the feed; `AddEntryForm` reworked into a quick-capture flow (title+date to save, everything else optional behind "Add details"); `ContactsPanel` is a slide-over drawer, not always-visible; an empty state for new users; accepted contacts link to their timeline.
+>
+> This amendment inserts a new **Task 4.5** below (design tokens + font setup) before Task 5, and changes the scope of Tasks 6, 9, and 12 as noted in each. Tasks 1-4 above are unaffected (no UI).
+
+---
+
+## Task 4.5: Design system foundation (Tailwind tokens + Inter font)
+
+**Files:**
+- Modify: `app/package.json`
+- Modify: `app/src/index.css`
+- Modify: `app/vite.config.js` (only if a Tailwind theme config file is introduced — check current setup first; Tailwind v4 in this project is configured via `@theme` in CSS, not a `tailwind.config.js`)
+
+**Step 1: Install the font package**
+
+```bash
+cd app
+npm install @fontsource/inter
+```
+
+**Step 2: Define design tokens in `app/src/index.css`**
+
+Read the current `app/src/index.css` first (it's currently just `@import "tailwindcss";`). Replace its contents with:
+
+```css
+@import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+
+@theme {
+  --font-sans: "Inter", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-bg: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #FFFFFF;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+  --color-text: #0F172A;
+  --color-text-secondary: #64748B;
+  --color-text-tertiary: #94A3B8;
+  --color-accent: #2F5FDB;
+  --color-accent-hover: #24499F;
+  --color-accent-contrast: #FFFFFF;
+  --color-accent-tint: #EAF0FD;
+  --color-success: #16A34A;
+  --color-success-tint: #E9F8EE;
+  --color-danger: #DC2626;
+  --color-danger-tint: #FDECEC;
+}
+
+@media (prefers-color-scheme: dark) {
+  @theme {
+    --color-bg: #232326;
+    --color-surface: #2B2B30;
+    --color-surface-raised: #33333A;
+    --color-border: #3E3E44;
+    --color-border-strong: #4A4A52;
+    --color-text: #E7ECF5;
+    --color-text-secondary: #93A0B8;
+    --color-text-tertiary: #6B7893;
+    --color-accent: #6C93FF;
+    --color-accent-hover: #8CAAFF;
+    --color-accent-contrast: #0B1220;
+    --color-accent-tint: #242428;
+    --color-success: #4ADE80;
+    --color-success-tint: #123322;
+    --color-danger: #F87171;
+    --color-danger-tint: #3A1A1A;
+  }
+}
+```
+
+This makes `bg-bg`, `bg-surface`, `text-text`, `border-border`, `text-accent`, `bg-accent`, etc. available as Tailwind utility classes, automatically swapping values under `prefers-color-scheme: dark` — no `dark:` variant prefix needed on every element. `font-sans` is Tailwind's default sans stack utility, so setting `--font-sans` here makes Inter the default body font everywhere without touching every component.
+
+**IMPORTANT:** Check the current `app/vite.config.js` before touching anything — it has a `server.watch.usePolling` fix (network-share dev server crash workaround, from Task 1 of the UI-prototype plan) and a `test` block (Vitest config). This design-token task only touches `index.css`; it should not require any `vite.config.js` change. If Tailwind v4's `@theme` directive needs anything else configured, verify against the actual installed Tailwind version's docs rather than assuming — don't blindly add a `tailwind.config.js`, since this project's Tailwind v4 setup is CSS-first.
+
+**Step 3: Verify**
+
+There's no unit-testable behavior here (pure CSS/tokens). Verify by running the dev server and confirming the app still renders without errors (existing components will still use their old hardcoded Tailwind colors like `bg-white`/`bg-gray-100` until Task 6 and Task 9 restyle them — that's expected, this task only sets up the tokens, it doesn't apply them everywhere yet).
+
+Run: `npm run dev`, load the page, confirm no console errors, confirm Inter is the rendered font (inspect an element's computed `font-family` in devtools, should list "Inter").
+
+**Step 4: Run the full test suite to confirm nothing broke**
+
+Run: `npm test`
+Expected: all existing tests still pass (this task doesn't change any component logic).
+
+**Step 5: Commit**
+
+```bash
+git add app/package.json app/package-lock.json app/src/index.css
+git commit -m "Add design system tokens and Inter font"
+```
+
+---
+
 ## Task 5: Login and Signup forms
 
 **Files:**
@@ -576,20 +679,20 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-sm mx-auto mt-16 flex flex-col gap-3 p-6 border rounded-lg">
-      <h2 className="text-lg font-semibold">Log in</h2>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <label className="flex flex-col text-sm">
+    <form onSubmit={handleSubmit} className="max-w-sm mx-auto mt-16 flex flex-col gap-3 p-6 bg-surface border border-border rounded-lg">
+      <h2 className="text-lg font-semibold text-text">Log in</h2>
+      {error && <p className="text-sm text-danger">{error}</p>}
+      <label className="flex flex-col text-sm text-text-secondary font-medium">
         Email
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
-          className="border rounded px-2 py-1" />
+          className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text" />
       </label>
-      <label className="flex flex-col text-sm">
+      <label className="flex flex-col text-sm text-text-secondary font-medium">
         Password
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
-          className="border rounded px-2 py-1" />
+          className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text" />
       </label>
-      <button type="submit" className="px-3 py-1 rounded bg-blue-600 text-white">
+      <button type="submit" className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-accent-contrast font-semibold">
         Log in
       </button>
     </form>
@@ -616,31 +719,33 @@ export default function SignupForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-sm mx-auto mt-16 flex flex-col gap-3 p-6 border rounded-lg">
-      <h2 className="text-lg font-semibold">Sign up</h2>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <label className="flex flex-col text-sm">
+    <form onSubmit={handleSubmit} className="max-w-sm mx-auto mt-16 flex flex-col gap-3 p-6 bg-surface border border-border rounded-lg">
+      <h2 className="text-lg font-semibold text-text">Sign up</h2>
+      {error && <p className="text-sm text-danger">{error}</p>}
+      <label className="flex flex-col text-sm text-text-secondary font-medium">
         Username
         <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} required
-          className="border rounded px-2 py-1" />
+          className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text" />
       </label>
-      <label className="flex flex-col text-sm">
+      <label className="flex flex-col text-sm text-text-secondary font-medium">
         Email
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
-          className="border rounded px-2 py-1" />
+          className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text" />
       </label>
-      <label className="flex flex-col text-sm">
+      <label className="flex flex-col text-sm text-text-secondary font-medium">
         Password
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
-          className="border rounded px-2 py-1" />
+          className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text" />
       </label>
-      <button type="submit" className="px-3 py-1 rounded bg-green-600 text-white">
+      <button type="submit" className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-accent-contrast font-semibold">
         Sign up
       </button>
     </form>
   )
 }
 ```
+
+Note: `SignupForm`'s "Sign up" button now uses the same blue accent as `LoginForm`'s "Log in" (both are primary actions) — the original plan text used green here, which predates the design pass's decision to use one accent color for all primary actions.
 
 **Step 4: Run tests to verify they pass**
 
@@ -656,9 +761,11 @@ git commit -m "Add LoginForm and SignupForm components"
 
 ---
 
-## Task 6: Replace viewerMode with isOwnTimeline in EntryCard/EntryDetail/VisibilityBadge
+## Task 6: Replace viewerMode with isOwnTimeline in EntryCard/EntryDetail/VisibilityBadge; apply design tokens and the timeline rail
 
 The prototype's "View as: Me/Friend/Public" simulation is being removed — viewing another person's timeline is now real navigation (`/u/:username`), and RLS already filters what's returned. The only remaining client-side decision is: **am I looking at my own timeline?** If yes, show visibility badges (so you can see what's private/shared/public at a glance); if no, don't.
+
+> **Amendment:** this task now also applies the design tokens from Task 4.5 to these same files, and adds the timeline rail (vertical line + dot per entry) to `TimelineView`, since it's already touching all the relevant files. See the memory note "project-visual-design" or `docs/plans/2026-08-04-supabase-backend-design.md` for the full rationale; the code below already reflects it.
 
 **Files:**
 - Modify: `app/src/components/VisibilityBadge.jsx`
@@ -667,6 +774,7 @@ The prototype's "View as: Me/Friend/Public" simulation is being removed — view
 - Modify: `app/src/components/VisibilityBadge.test.jsx` (create if it doesn't already exist as a separate file — check first, it may only be tested indirectly via EntryCard/EntryDetail tests)
 - Modify: `app/src/components/EntryCard.test.jsx`
 - Modify: `app/src/components/EntryDetail.test.jsx`
+- Modify: `app/src/components/TimelineView.jsx`
 
 **Step 1: Update the tests first**
 
@@ -679,7 +787,7 @@ Expected: FAIL — components don't accept `isOwnTimeline` yet, badge visibility
 
 **Step 3: Update the implementations**
 
-In `app/src/components/VisibilityBadge.jsx`, replace the `VIEWER_MODES` import/check:
+In `app/src/components/VisibilityBadge.jsx`, replace the `VIEWER_MODES` import/check, and apply design tokens in place of the old hardcoded gray classes:
 ```jsx
 import { VISIBILITY_LABELS } from '../lib/visibilityLabels'
 
@@ -687,25 +795,129 @@ export default function VisibilityBadge({ visibility, isOwnTimeline }) {
   if (!isOwnTimeline) return null
 
   return (
-    <span className="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+    <span className="text-xs px-2 py-0.5 rounded-full bg-accent-tint text-accent font-semibold">
       {VISIBILITY_LABELS[visibility]}
     </span>
   )
 }
 ```
 
-In `app/src/components/EntryCard.jsx`, change the prop name from `viewerMode` to `isOwnTimeline` (both in the function signature and the `<VisibilityBadge>` call).
+In `app/src/components/EntryCard.jsx`, change the prop name from `viewerMode` to `isOwnTimeline` (both in the function signature and the `<VisibilityBadge>` call), and apply design tokens in place of the old hardcoded classes:
+```jsx
+import VisibilityBadge from './VisibilityBadge'
 
-In `app/src/components/EntryDetail.jsx`, same change: `viewerMode` → `isOwnTimeline`.
+export default function EntryCard({ entry, isOwnTimeline, onSelect }) {
+  const thumbnail = entry.media?.[0]
+
+  return (
+    <button
+      onClick={() => onSelect(entry)}
+      className="w-full text-left p-4 rounded-lg border border-border bg-surface hover:border-border-strong hover:shadow-sm transition-colors flex gap-3 items-center"
+    >
+      {thumbnail && (
+        <img src={thumbnail.url} alt={entry.title} className="w-11 h-11 rounded-lg object-cover shrink-0" />
+      )}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <h3 data-testid="entry-title" className="font-semibold text-text">
+            {entry.title}
+          </h3>
+          <VisibilityBadge visibility={entry.visibility} isOwnTimeline={isOwnTimeline} />
+        </div>
+        <p className="text-xs text-text-secondary tabular-nums">{entry.date}</p>
+      </div>
+    </button>
+  )
+}
+```
+
+In `app/src/components/EntryDetail.jsx`, same `viewerMode` → `isOwnTimeline` change, plus tokens:
+```jsx
+import { useCloseOnEscape } from '../lib/useCloseOnEscape'
+import VisibilityBadge from './VisibilityBadge'
+
+export default function EntryDetail({ entry, isOwnTimeline, onClose }) {
+  useCloseOnEscape(onClose)
+  const image = entry.media?.[0]
+
+  const handleBackdropClick = (event) => {
+    if (event.target === event.currentTarget) onClose()
+  }
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/40 flex items-center justify-center p-4"
+      onClick={handleBackdropClick}
+    >
+      <div className="bg-surface rounded-lg max-w-lg w-full p-6">
+        <div className="flex justify-between items-start">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold text-text">{entry.title}</h2>
+              <VisibilityBadge visibility={entry.visibility} isOwnTimeline={isOwnTimeline} />
+            </div>
+            <p className="text-xs text-text-secondary tabular-nums">{entry.date}</p>
+          </div>
+          <button onClick={onClose} className="text-text-tertiary hover:text-text-secondary text-sm">
+            Close
+          </button>
+        </div>
+        {image && (
+          <img src={image.url} alt={entry.title} className="mt-4 w-full rounded-lg object-cover max-h-80" />
+        )}
+        <p className="mt-4 text-text">{entry.description}</p>
+      </div>
+    </div>
+  )
+}
+```
 
 **Step 4: Run tests to verify they pass**
 
 Run: `npm test -- EntryCard EntryDetail`
 Expected: PASS
 
-**Step 5: Update TimelineView.jsx**
+**Step 5: Update TimelineView.jsx — new prop name and the timeline rail**
 
-`app/src/components/TimelineView.jsx` currently reads `viewerMode` from `useTimeline()` and passes it to `EntryCard`. Since `TimelineContext` is being rewritten in the next task, leave a placeholder for now: change the prop it receives to `isOwnTimeline` (passed in from a parent, not derived from context) and update `app/src/components/TimelineView.test.jsx` accordingly (replace the `TimelineProvider`-based viewer-mode assumptions — this test will be revisited fully in Task 7 once `TimelineContext` changes shape, so at minimum make it compile and pass with the new prop name).
+`app/src/components/TimelineView.jsx` currently reads `viewerMode` from `useTimeline()` and passes it to `EntryCard`. Since `TimelineContext` is being rewritten in the next task, leave a placeholder for now: change the prop it receives to `isOwnTimeline` (passed in from a parent, not derived from context). Also add the timeline rail — a vertical line with a dot per entry, connecting them:
+
+```jsx
+import { useTimeline } from '../context/TimelineContext'
+import EntryCard from './EntryCard'
+
+export default function TimelineView({ onSelectEntry, isOwnTimeline }) {
+  const { entries } = useTimeline()
+
+  let lastYear = null
+
+  return (
+    <div className="max-w-2xl mx-auto p-4">
+      <div className="relative pl-7 flex flex-col gap-3">
+        <div className="absolute top-1.5 bottom-1.5 left-[9px] w-0.5 bg-border" aria-hidden="true" />
+        {entries.map((entry) => {
+          const year = entry.date.slice(0, 4)
+          const showYearMarker = year !== lastYear
+          lastYear = year
+
+          return (
+            <div key={entry.id}>
+              {showYearMarker && (
+                <div className="text-xs font-bold text-text-tertiary mt-4 mb-2 relative">{year}</div>
+              )}
+              <div className="relative flex items-center">
+                <span className="absolute -left-7 w-2.5 h-2.5 rounded-full bg-accent ring-2 ring-bg" aria-hidden="true" />
+                <EntryCard entry={entry} isOwnTimeline={isOwnTimeline} onSelect={onSelectEntry} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+```
+
+Note: this already reflects Task 7's `entries` (not `visibleEntries`) shape — if implementing Task 6 before Task 7, `useTimeline()` still only exposes the old `visibleEntries`/`viewerMode` shape at this point, so `TimelineView.jsx` won't fully compile/work correctly until Task 7 lands. Update `app/src/components/TimelineView.test.jsx` to pass `isOwnTimeline` directly as a prop instead of switching a viewer-mode button (that UI is gone), and don't worry about making its `TimelineContext` mocking fully correct yet — Task 7 will revisit this test file's mocking shape entirely. At minimum get it compiling with the new prop name; full correctness lands in Task 7.
 
 **Step 6: Run the full suite**
 
@@ -715,8 +927,8 @@ Expected: Some `TimelineContext`/`TimelineView`/`App` tests may still reference 
 **Step 7: Commit**
 
 ```bash
-git add app/src/components/VisibilityBadge.jsx app/src/components/EntryCard.jsx app/src/components/EntryCard.test.jsx app/src/components/EntryDetail.jsx app/src/components/EntryDetail.test.jsx app/src/components/TimelineView.jsx
-git commit -m "Replace viewerMode simulation with isOwnTimeline prop"
+git add app/src/components/VisibilityBadge.jsx app/src/components/EntryCard.jsx app/src/components/EntryCard.test.jsx app/src/components/EntryDetail.jsx app/src/components/EntryDetail.test.jsx app/src/components/TimelineView.jsx app/src/components/TimelineView.test.jsx
+git commit -m "Replace viewerMode simulation with isOwnTimeline prop; apply design tokens and timeline rail"
 ```
 
 ---
@@ -963,13 +1175,16 @@ describe('contactsApi', () => {
     expect(insert).toHaveBeenCalledWith({ requester_id: 'u1', addressee_id: 'u2', status: 'pending' })
   })
 
-  it('listContacts fetches all contact rows involving the given user', async () => {
+  it('listContacts fetches all contact rows involving the given user, with both usernames embedded', async () => {
     const or = vi.fn().mockResolvedValue({ data: [], error: null })
     const select = vi.fn(() => ({ or }))
     supabase.from.mockReturnValue({ select })
 
     await listContacts('u1')
 
+    expect(select).toHaveBeenCalledWith(
+      'id, status, requester_id, addressee_id, requester:profiles!contacts_requester_id_fkey(username), addressee:profiles!contacts_addressee_id_fkey(username)'
+    )
     expect(or).toHaveBeenCalledWith('requester_id.eq.u1,addressee_id.eq.u1')
   })
 
@@ -1028,7 +1243,9 @@ export async function sendContactRequest({ requesterId, addresseeId }) {
 export async function listContacts(userId) {
   const { data, error } = await supabase
     .from('contacts')
-    .select('*')
+    .select(
+      'id, status, requester_id, addressee_id, requester:profiles!contacts_requester_id_fkey(username), addressee:profiles!contacts_addressee_id_fkey(username)'
+    )
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
   if (error) throw error
   return data
@@ -1050,40 +1267,69 @@ export async function declineContact(contactId) {
 Run: `npm test -- contactsApi`
 Expected: PASS (5 tests)
 
+**Note on the embedded-username syntax:** `profiles!contacts_requester_id_fkey(username)` relies on PostgREST resolving the foreign key by its Postgres-assigned constraint name. `contacts_requester_id_fkey`/`contacts_addressee_id_fkey` are Postgres's default auto-generated names for inline `references` constraints (pattern: `{table}_{column}_fkey`), matching how `supabase/schema.sql` defines them — but this is worth verifying directly against the live database (Supabase dashboard → Table Editor → contacts → check the actual constraint names, or just try the query against the real Supabase project in Task 12's manual verification) rather than assuming, since a schema migration tool or manual edit could have named them differently.
+
 **Step 5: Commit**
 
 ```bash
 git add app/src/lib/contactsApi.js app/src/lib/contactsApi.test.js
-git commit -m "Add contacts data layer (search, request, list, accept, decline)"
+git commit -m "Add contacts data layer with embedded usernames (search, request, list, accept, decline)"
 ```
 
 ---
 
-## Task 9: ContactsPanel component; update AddEntryForm to use real contacts
+## Task 9: ContactsPanel (slide-over drawer); AddEntryForm quick-capture rework; Header update
+
+> **Amendment:** per the design pass, `ContactsPanel` is now a slide-over drawer (hidden until opened via a header button, not always visible), `AddEntryForm` is reworked into a quick-capture flow (title+date to save, everything else optional behind "Add details"), and `Header` needs updating to remove the old viewer-mode switcher (already handled conceptually in Task 6/7 — this is where the actual UI for it goes away) and add the "Contacts" button that opens the drawer. All three use the design tokens from Task 4.5.
 
 **Files:**
 - Create: `app/src/components/ContactsPanel.jsx`
 - Test: `app/src/components/ContactsPanel.test.jsx`
 - Modify: `app/src/components/AddEntryForm.jsx`
 - Modify: `app/src/components/AddEntryForm.test.jsx`
+- Modify: `app/src/components/Header.jsx`
+- Modify: `app/src/components/Header.test.jsx`
 
 **Step 1: Write the failing test**
 
 Create `app/src/components/ContactsPanel.test.jsx`:
 ```jsx
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi } from 'vitest'
 import ContactsPanel from './ContactsPanel'
 import * as contactsApi from '../lib/contactsApi'
 
 vi.mock('../lib/contactsApi')
 
+function renderPanel(props) {
+  return render(
+    <MemoryRouter>
+      <ContactsPanel currentUserId="u1" isOpen onClose={() => {}} {...props} />
+    </MemoryRouter>
+  )
+}
+
 describe('ContactsPanel', () => {
+  it('renders nothing when isOpen is false', () => {
+    contactsApi.listContacts.mockResolvedValue([])
+    renderPanel({ isOpen: false })
+    expect(screen.queryByText('Contacts')).not.toBeInTheDocument()
+  })
+
+  it('calls onClose when the close button is clicked', () => {
+    contactsApi.listContacts.mockResolvedValue([])
+    let closed = false
+    renderPanel({ onClose: () => { closed = true } })
+    fireEvent.click(screen.getByText('Close'))
+    expect(closed).toBe(true)
+  })
+
   it('searches and shows results with an Add button', async () => {
     contactsApi.listContacts.mockResolvedValue([])
     contactsApi.searchUsersByUsername.mockResolvedValue([{ id: 'u2', username: 'bob' }])
 
-    render(<ContactsPanel currentUserId="u1" />)
+    renderPanel()
 
     fireEvent.change(screen.getByPlaceholderText('Search by username'), { target: { value: 'bob' } })
     fireEvent.click(screen.getByText('Search'))
@@ -1097,7 +1343,7 @@ describe('ContactsPanel', () => {
     contactsApi.searchUsersByUsername.mockResolvedValue([{ id: 'u2', username: 'bob' }])
     contactsApi.sendContactRequest.mockResolvedValue({ error: null })
 
-    render(<ContactsPanel currentUserId="u1" />)
+    renderPanel()
     fireEvent.change(screen.getByPlaceholderText('Search by username'), { target: { value: 'bob' } })
     fireEvent.click(screen.getByText('Search'))
     await waitFor(() => screen.getByText('Add'))
@@ -1108,15 +1354,43 @@ describe('ContactsPanel', () => {
     })
   })
 
-  it('shows a pending incoming request with accept/decline', async () => {
+  it('shows a pending incoming request with accept/decline, using the requester username', async () => {
     contactsApi.listContacts.mockResolvedValue([
-      { id: 'c1', requester_id: 'u3', addressee_id: 'u1', status: 'pending' },
+      {
+        id: 'c1',
+        status: 'pending',
+        requester_id: 'u3',
+        addressee_id: 'u1',
+        requester: { username: 'charlie' },
+        addressee: { username: 'alice' },
+      },
     ])
 
-    render(<ContactsPanel currentUserId="u1" />)
+    renderPanel()
 
-    await waitFor(() => expect(screen.getByText('Accept')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('charlie')).toBeInTheDocument())
+    expect(screen.getByText('Accept')).toBeInTheDocument()
     expect(screen.getByText('Decline')).toBeInTheDocument()
+  })
+
+  it('shows an accepted contact as a link to their timeline', async () => {
+    contactsApi.listContacts.mockResolvedValue([
+      {
+        id: 'c2',
+        status: 'accepted',
+        requester_id: 'u1',
+        addressee_id: 'u4',
+        requester: { username: 'alice' },
+        addressee: { username: 'jordan_ellis' },
+      },
+    ])
+
+    renderPanel()
+
+    await waitFor(() => {
+      const link = screen.getByText('jordan_ellis')
+      expect(link.closest('a')).toHaveAttribute('href', '/u/jordan_ellis')
+    })
   })
 })
 ```
@@ -1131,6 +1405,8 @@ Expected: FAIL — module does not exist.
 Create `app/src/components/ContactsPanel.jsx`:
 ```jsx
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { useCloseOnEscape } from '../lib/useCloseOnEscape'
 import {
   searchUsersByUsername,
   sendContactRequest,
@@ -1139,17 +1415,26 @@ import {
   declineContact,
 } from '../lib/contactsApi'
 
-export default function ContactsPanel({ currentUserId }) {
+// The "other party" on a contact row — whichever of requester/addressee isn't me.
+function otherParty(contact, currentUserId) {
+  return contact.requester_id === currentUserId ? contact.addressee : contact.requester
+}
+
+export default function ContactsPanel({ currentUserId, isOpen, onClose }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [contacts, setContacts] = useState([])
 
+  useCloseOnEscape(onClose)
+
   const refreshContacts = () => listContacts(currentUserId).then(setContacts)
 
   useEffect(() => {
-    refreshContacts()
+    if (isOpen) refreshContacts()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUserId])
+  }, [currentUserId, isOpen])
+
+  if (!isOpen) return null
 
   const handleSearch = async () => {
     setResults(await searchUsersByUsername(query))
@@ -1172,53 +1457,77 @@ export default function ContactsPanel({ currentUserId }) {
   const incoming = contacts.filter((c) => c.addressee_id === currentUserId && c.status === 'pending')
   const accepted = contacts.filter((c) => c.status === 'accepted')
 
+  const handleBackdropClick = (event) => {
+    if (event.target === event.currentTarget) onClose()
+  }
+
   return (
-    <div className="p-4 border-t border-gray-200 flex flex-col gap-4">
-      <div>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            placeholder="Search by username"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="border rounded px-2 py-1 text-sm"
-          />
-          <button onClick={handleSearch} className="px-2 py-1 text-sm rounded bg-gray-100">
-            Search
+    <div className="fixed inset-0 bg-black/25 z-10" onClick={handleBackdropClick}>
+      <div className="absolute top-0 right-0 bottom-0 w-80 bg-surface shadow-lg flex flex-col">
+        <div className="flex items-center justify-between p-4 border-b border-border">
+          <span className="font-semibold text-text">Contacts</span>
+          <button onClick={onClose} className="text-text-tertiary hover:text-text-secondary text-sm">
+            Close
           </button>
         </div>
-        {results.map((user) => (
-          <div key={user.id} className="flex items-center justify-between mt-1 text-sm">
-            <span>{user.username}</span>
-            <button onClick={() => handleAdd(user.id)} className="text-blue-600">
-              Add
-            </button>
-          </div>
-        ))}
-      </div>
 
-      {incoming.length > 0 && (
-        <div>
-          <h4 className="text-sm font-semibold">Pending requests</h4>
-          {incoming.map((c) => (
-            <div key={c.id} className="flex items-center justify-between text-sm">
-              <span>{c.requester_id}</span>
-              <div className="flex gap-2">
-                <button onClick={() => handleAccept(c.id)} className="text-green-600">
-                  Accept
-                </button>
-                <button onClick={() => handleDecline(c.id)} className="text-red-600">
-                  Decline
+        <div className="p-4 flex flex-col gap-4 overflow-y-auto">
+          <div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Search by username"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="flex-1 border border-border-strong rounded px-2 py-1 text-sm bg-surface text-text"
+              />
+              <button onClick={handleSearch} className="px-2 py-1 text-sm rounded bg-bg border border-border-strong text-text">
+                Search
+              </button>
+            </div>
+            {results.map((user) => (
+              <div key={user.id} className="flex items-center justify-between mt-2 text-sm">
+                <span className="text-text">{user.username}</span>
+                <button onClick={() => handleAdd(user.id)} className="text-accent font-semibold">
+                  Add
                 </button>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
 
-      <div>
-        <h4 className="text-sm font-semibold">Contacts</h4>
-        {accepted.length === 0 && <p className="text-sm text-gray-500">No contacts yet.</p>}
+          {incoming.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-text-tertiary mb-2">Pending requests</h4>
+              {incoming.map((c) => (
+                <div key={c.id} className="flex items-center justify-between text-sm py-1">
+                  <span className="text-text">{otherParty(c, currentUserId).username}</span>
+                  <div className="flex gap-2">
+                    <button onClick={() => handleAccept(c.id)} className="px-2 py-1 text-xs rounded bg-success text-accent-contrast font-semibold">
+                      Accept
+                    </button>
+                    <button onClick={() => handleDecline(c.id)} className="px-2 py-1 text-xs rounded border border-border-strong text-danger font-semibold">
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-text-tertiary mb-2">Contacts</h4>
+            {accepted.length === 0 && <p className="text-sm text-text-secondary">No contacts yet.</p>}
+            {accepted.map((c) => (
+              <Link
+                key={c.id}
+                to={`/u/${otherParty(c, currentUserId).username}`}
+                className="block py-1 text-sm text-accent font-semibold hover:underline"
+              >
+                {otherParty(c, currentUserId).username}
+              </Link>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -1228,31 +1537,326 @@ export default function ContactsPanel({ currentUserId }) {
 **Step 4: Run test to verify it passes**
 
 Run: `npm test -- ContactsPanel`
-Expected: PASS (3 tests)
+Expected: PASS (7 tests)
 
-**Step 5: Update AddEntryForm to use real contacts instead of mock `contacts.js`**
+**Step 5: Rework AddEntryForm into a quick-capture flow, wired to real contacts**
 
-`app/src/components/AddEntryForm.jsx` currently does `import { contacts } from '../data/contacts'` (deleted in Task 7) and renders `contacts.map(...)` for the "Share with" picker. Change it to accept a `contacts` prop instead (list of `{ id, username }`), passed in by whatever renders `AddEntryForm` (this keeps the form itself simple and testable without mocking Supabase — it already worked this way for the mock data, just now the list comes from a prop instead of a static import):
-
-Replace `import { contacts } from '../data/contacts'` with removing that import, and change the function signature to `export default function AddEntryForm({ onSubmit, onCancel, contacts })`. Change the option rendering to use `c.username` instead of `c.name` (the mock data used `name`; profiles use `username`):
+Replace `app/src/components/AddEntryForm.test.jsx` entirely:
 ```jsx
-{contacts.map((c) => (
-  <option key={c.id} value={c.id}>{c.username}</option>
-))}
+import { render, screen, fireEvent } from '@testing-library/react'
+import { describe, it, expect } from 'vitest'
+import AddEntryForm from './AddEntryForm'
+
+const contacts = [{ id: 'friend-1', username: 'jordan' }]
+
+describe('AddEntryForm', () => {
+  it('calls onSubmit with a minimal entry when only title and date are filled', () => {
+    let submitted = null
+    render(<AddEntryForm onSubmit={(entry) => { submitted = entry }} onCancel={() => {}} contacts={contacts} />)
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'My memory' } })
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2024-05-01' } })
+    fireEvent.click(screen.getByText('Save'))
+
+    expect(submitted).toMatchObject({
+      date: '2024-05-01',
+      title: 'My memory',
+      description: '',
+      media: [],
+      milestoneType: 'general',
+      visibility: 'private',
+      sharedWith: [],
+    })
+    expect(submitted.id).toBeTruthy()
+  })
+
+  it('hides the details fields until "+ Add details" is clicked', () => {
+    render(<AddEntryForm onSubmit={() => {}} onCancel={() => {}} contacts={contacts} />)
+    expect(screen.queryByLabelText('Description')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Visibility')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('+ Add details (photo, description, visibility, sharing)'))
+
+    expect(screen.getByLabelText('Description')).toBeInTheDocument()
+    expect(screen.getByLabelText('Visibility')).toBeInTheDocument()
+  })
+
+  it('includes expanded details in the submitted entry', () => {
+    let submitted = null
+    render(<AddEntryForm onSubmit={(entry) => { submitted = entry }} onCancel={() => {}} contacts={contacts} />)
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'My memory' } })
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2024-05-01' } })
+    fireEvent.click(screen.getByText('+ Add details (photo, description, visibility, sharing)'))
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Details here' } })
+    fireEvent.change(screen.getByLabelText('Image URL'), { target: { value: 'https://example.com/photo.jpg' } })
+    fireEvent.change(screen.getByLabelText('Visibility'), { target: { value: 'public' } })
+    fireEvent.click(screen.getByText('Save'))
+
+    expect(submitted).toMatchObject({
+      description: 'Details here',
+      media: [{ type: 'image', url: 'https://example.com/photo.jpg' }],
+      visibility: 'public',
+    })
+  })
+
+  it('shows a contact picker only when visibility is set to shared, after expanding details', () => {
+    render(<AddEntryForm onSubmit={() => {}} onCancel={() => {}} contacts={contacts} />)
+    fireEvent.click(screen.getByText('+ Add details (photo, description, visibility, sharing)'))
+    expect(screen.queryByLabelText('Share with')).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Visibility'), { target: { value: 'shared' } })
+    expect(screen.getByLabelText('Share with')).toBeInTheDocument()
+    expect(screen.getByText('jordan')).toBeInTheDocument()
+  })
+
+  it('calls onCancel when the cancel button is clicked', () => {
+    let cancelled = false
+    render(<AddEntryForm onSubmit={() => {}} onCancel={() => { cancelled = true }} contacts={contacts} />)
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(cancelled).toBe(true)
+  })
+
+  it('calls onCancel when the Escape key is pressed', () => {
+    let cancelled = false
+    render(<AddEntryForm onSubmit={() => {}} onCancel={() => { cancelled = true }} contacts={contacts} />)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(cancelled).toBe(true)
+  })
+
+  it('calls onCancel when the backdrop is clicked', () => {
+    let cancelled = false
+    const { container } = render(<AddEntryForm onSubmit={() => {}} onCancel={() => { cancelled = true }} contacts={contacts} />)
+    fireEvent.click(container.firstChild)
+    expect(cancelled).toBe(true)
+  })
+
+  it('does not call onCancel when the form content itself is clicked', () => {
+    let cancelled = false
+    render(<AddEntryForm onSubmit={() => {}} onCancel={() => { cancelled = true }} contacts={contacts} />)
+    fireEvent.click(screen.getByText('Add entry'))
+    expect(cancelled).toBe(false)
+  })
+})
 ```
 
-Update `app/src/components/AddEntryForm.test.jsx`: every `render(<AddEntryForm onSubmit={...} onCancel={...} />)` call needs a `contacts={[{ id: 'friend-1', username: 'jordan' }]}` prop added so the "shows a contact picker" test still has something to render and select. Update the assertion in that test from checking a name like `'Jordan Ellis'` (if present) to `'jordan'`.
+Run `npm test -- AddEntryForm` now — expect FAIL, since the current implementation still has all fields visible at once and imports the deleted mock `contacts.js`.
+
+Replace `app/src/components/AddEntryForm.jsx` entirely:
+```jsx
+import { useState } from 'react'
+import { useCloseOnEscape } from '../lib/useCloseOnEscape'
+
+export default function AddEntryForm({ onSubmit, onCancel, contacts }) {
+  const [date, setDate] = useState('')
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [milestoneType, setMilestoneType] = useState('general')
+  const [visibility, setVisibility] = useState('private')
+  const [sharedWith, setSharedWith] = useState([])
+  const [imageUrl, setImageUrl] = useState('')
+  const [showDetails, setShowDetails] = useState(false)
+
+  useCloseOnEscape(onCancel)
+
+  const handleBackdropClick = (event) => {
+    if (event.target === event.currentTarget) onCancel()
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    onSubmit({
+      id: crypto.randomUUID(),
+      date,
+      title,
+      description,
+      media: imageUrl.trim() ? [{ type: 'image', url: imageUrl.trim() }] : [],
+      milestoneType,
+      visibility,
+      sharedWith: visibility === 'shared' ? sharedWith : [],
+      source: 'manual',
+      createdAt: new Date().toISOString(),
+    })
+  }
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/40 flex items-center justify-center p-4"
+      onClick={handleBackdropClick}
+    >
+      <form onSubmit={handleSubmit} className="bg-surface rounded-lg max-w-lg w-full p-6 flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-text">Add entry</h2>
+
+        <div className="flex gap-2">
+          <input
+            type="text"
+            aria-label="Title"
+            placeholder="What happened?"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            className="flex-[2] border border-border-strong rounded px-2 py-1 bg-surface text-text"
+          />
+          <input
+            type="date"
+            aria-label="Date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            required
+            className="flex-1 border border-border-strong rounded px-2 py-1 bg-surface text-text"
+          />
+        </div>
+
+        {!showDetails && (
+          <button
+            type="button"
+            onClick={() => setShowDetails(true)}
+            className="text-left text-sm text-accent font-semibold"
+          >
+            + Add details (photo, description, visibility, sharing)
+          </button>
+        )}
+
+        {showDetails && (
+          <>
+            <label className="flex flex-col text-sm text-text-secondary font-medium">
+              Description
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)}
+                className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text" />
+            </label>
+
+            <label className="flex flex-col text-sm text-text-secondary font-medium">
+              Image URL
+              <input type="text" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="https://..."
+                className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text" />
+            </label>
+
+            <label className="flex flex-col text-sm text-text-secondary font-medium">
+              Milestone type
+              <select value={milestoneType} onChange={(e) => setMilestoneType(e.target.value)}
+                className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text">
+                <option value="general">General</option>
+                <option value="milestone">Milestone</option>
+                <option value="photo">Photo</option>
+              </select>
+            </label>
+
+            <label className="flex flex-col text-sm text-text-secondary font-medium">
+              Visibility
+              <select value={visibility} onChange={(e) => setVisibility(e.target.value)}
+                className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text">
+                <option value="private">Private</option>
+                <option value="shared">Shared</option>
+                <option value="public">Public</option>
+              </select>
+            </label>
+
+            {visibility === 'shared' && (
+              <label className="flex flex-col text-sm text-text-secondary font-medium">
+                Share with
+                <select multiple value={sharedWith}
+                  onChange={(e) => setSharedWith(Array.from(e.target.selectedOptions, (o) => o.value))}
+                  className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text">
+                  {contacts.map((c) => (
+                    <option key={c.id} value={c.id}>{c.username}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </>
+        )}
+
+        <div className="flex justify-end gap-2 mt-2">
+          <button type="button" onClick={onCancel} className="px-3 py-1 rounded border border-border-strong text-text">
+            Cancel
+          </button>
+          <button type="submit" className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-accent-contrast font-semibold">
+            Save
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+```
 
 **Step 6: Run tests to verify they pass**
 
 Run: `npm test -- AddEntryForm`
-Expected: PASS
+Expected: PASS (8 tests)
 
-**Step 7: Commit**
+**Step 7: Update Header — remove the viewer-mode switcher, add a Contacts button**
+
+The old "View as: Me/Friend/Public" switcher UI is being removed (the concept it simulated — viewing as someone else — is now real navigation to `/u/:username`). Replace it with a "Contacts" button that opens the `ContactsPanel` drawer, alongside the existing "+ Add entry" button.
+
+Update `app/src/components/Header.test.jsx`: remove the three "View as" mode-button assertions and the `aria-pressed` toggle test entirely (that UI no longer exists). Replace with:
+```jsx
+import { render, screen, fireEvent } from '@testing-library/react'
+import { describe, it, expect } from 'vitest'
+import Header from './Header'
+
+describe('Header', () => {
+  it('renders the app name, contacts button, and add-entry button', () => {
+    render(<Header onAddEntry={() => {}} onOpenContacts={() => {}} />)
+    expect(screen.getByText('Timeline')).toBeInTheDocument()
+    expect(screen.getByText('Contacts')).toBeInTheDocument()
+    expect(screen.getByText('+ Add entry')).toBeInTheDocument()
+  })
+
+  it('calls onAddEntry when the add button is clicked', () => {
+    let called = false
+    render(<Header onAddEntry={() => { called = true }} onOpenContacts={() => {}} />)
+    fireEvent.click(screen.getByText('+ Add entry'))
+    expect(called).toBe(true)
+  })
+
+  it('calls onOpenContacts when the contacts button is clicked', () => {
+    let called = false
+    render(<Header onAddEntry={() => {}} onOpenContacts={() => { called = true }} />)
+    fireEvent.click(screen.getByText('Contacts'))
+    expect(called).toBe(true)
+  })
+})
+```
+
+Replace `app/src/components/Header.jsx` entirely:
+```jsx
+export default function Header({ onAddEntry, onOpenContacts }) {
+  return (
+    <header className="flex items-center justify-between p-4 border-b border-border bg-surface">
+      <h1 className="text-xl font-bold text-text">Timeline</h1>
+      <div className="flex items-center gap-2">
+        <button
+          onClick={onOpenContacts}
+          className="px-3 py-1 rounded text-sm border border-border-strong text-text"
+        >
+          Contacts
+        </button>
+        <button
+          onClick={onAddEntry}
+          className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-semibold"
+        >
+          + Add entry
+        </button>
+      </div>
+    </header>
+  )
+}
+```
+
+This drops `Header`'s dependency on `useTimeline()`/`VIEWER_MODES` entirely — it's now a plain presentational component taking two callback props, no context needed.
+
+**Step 8: Run the full suite**
+
+Run: `npm test`
+Expected: All tests pass, including `Header.test.jsx`'s new 3 tests.
+
+**Step 9: Commit**
 
 ```bash
-git add app/src/components/ContactsPanel.jsx app/src/components/ContactsPanel.test.jsx app/src/components/AddEntryForm.jsx app/src/components/AddEntryForm.test.jsx
-git commit -m "Add ContactsPanel; wire AddEntryForm to real contacts instead of mock data"
+git add app/src/components/ContactsPanel.jsx app/src/components/ContactsPanel.test.jsx app/src/components/AddEntryForm.jsx app/src/components/AddEntryForm.test.jsx app/src/components/Header.jsx app/src/components/Header.test.jsx
+git commit -m "Add ContactsPanel drawer, quick-capture AddEntryForm, and updated Header"
 ```
 
 ---
@@ -1282,12 +1886,15 @@ export default function ProtectedRoute({ children }) {
 
 **Step 2: Create a TimelinePage that resolves which profile to show**
 
+> **Amendment:** `Header` now takes `onOpenContacts` (Task 9) instead of reading viewer-mode from context, and `ContactsPanel` needs `isOpen`/`onClose` (drawer state) instead of always rendering. `AddEntryForm`'s `contacts` prop needs to be real accepted contacts (id + username of the *other* party), not an empty array — fetched here via `listContacts` and filtered/mapped, since `ContactsPanel` manages its own internal contacts state and doesn't expose it upward. The code below reflects this; the plan's original placeholder (`contacts={[]}`, no drawer state) is superseded.
+
 Create `app/src/pages/TimelinePage.jsx`:
 ```jsx
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { TimelineProvider, useTimeline } from '../context/TimelineContext'
+import { listContacts } from '../lib/contactsApi'
 import Header from '../components/Header'
 import TimelineView from '../components/TimelineView'
 import EntryDetail from '../components/EntryDetail'
@@ -1299,18 +1906,23 @@ import ContactsPanel from '../components/ContactsPanel'
 // up but the lookup itself (username -> id) is left as a follow-up if
 // not already covered — check app/src/lib/contactsApi.js's
 // searchUsersByUsername or add a small getProfileByUsername helper if
-// needed when implementing this task.
+// needed when implementing this task. (Task 11 adds this.)
 
 function TimelineShell({ ownerId, isOwnTimeline, contacts }) {
   const { addEntry } = useTimeline()
   const [selectedEntry, setSelectedEntry] = useState(null)
   const [showAddForm, setShowAddForm] = useState(false)
+  const [showContacts, setShowContacts] = useState(false)
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {isOwnTimeline && <Header onAddEntry={() => setShowAddForm(true)} />}
+    <div className="min-h-screen bg-bg">
+      {isOwnTimeline && (
+        <Header onAddEntry={() => setShowAddForm(true)} onOpenContacts={() => setShowContacts(true)} />
+      )}
       <TimelineView onSelectEntry={setSelectedEntry} isOwnTimeline={isOwnTimeline} />
-      {isOwnTimeline && <ContactsPanel currentUserId={ownerId} />}
+      {isOwnTimeline && (
+        <ContactsPanel currentUserId={ownerId} isOpen={showContacts} onClose={() => setShowContacts(false)} />
+      )}
       {selectedEntry && (
         <EntryDetail
           entry={selectedEntry}
@@ -1339,12 +1951,29 @@ export default function TimelinePage() {
 
   // Own timeline: ownerId is the logged-in user. Someone else's
   // timeline: resolve `username` to a profile id first (implementer:
-  // add this lookup — see note above).
+  // add this lookup — see note above; Task 11 adds it).
   const ownerId = session.user.id
+
+  const [acceptedContacts, setAcceptedContacts] = useState([])
+
+  useEffect(() => {
+    if (!isOwnTimeline) return
+    listContacts(session.user.id).then((rows) => {
+      const accepted = rows
+        .filter((c) => c.status === 'accepted')
+        .map((c) => {
+          const isRequester = c.requester_id === session.user.id
+          const other = isRequester ? c.addressee : c.requester
+          const otherId = isRequester ? c.addressee_id : c.requester_id
+          return { id: otherId, username: other.username }
+        })
+      setAcceptedContacts(accepted)
+    })
+  }, [isOwnTimeline, session.user.id])
 
   return (
     <TimelineProvider ownerId={ownerId}>
-      <TimelineShell ownerId={ownerId} isOwnTimeline={isOwnTimeline} contacts={[]} />
+      <TimelineShell ownerId={ownerId} isOwnTimeline={isOwnTimeline} contacts={acceptedContacts} />
     </TimelineProvider>
   )
 }
@@ -1504,15 +2133,19 @@ git commit -m "Resolve /u/:username routes to a real profile id"
 Run: `npm run dev` (from `app/`)
 
 **Step 2: Manually verify using two accounts (two separate browser sessions/contexts, e.g. one normal + one incognito, or two Playwright browser contexts):**
-- Sign up as user A (choose a username). Confirm you land on your own timeline, empty.
+- Sign up as user A (choose a username). Confirm the empty state renders ("Your timeline starts here" + "+ Add your first entry" CTA), not a bare blank page.
+- Add an entry via quick-capture: fill only title + date, save — confirm it appears immediately without needing to touch "+ Add details".
+- Add a second entry, this time clicking "+ Add details" first, filling description/image URL/visibility — confirm those fields round-trip correctly.
+- Confirm the timeline rail (vertical line + dot per entry) renders correctly with 2+ entries.
 - Sign up as user B in the other session.
-- As A, add a private entry, a public entry, and (once B is a contact) a shared entry.
-- As A, search for B's username in the Contacts panel, send a request.
-- As B, see the pending incoming request, accept it.
-- As A, add a "shared" entry with B selected in "Share with".
-- As B, navigate to `/u/<A's username>`. Confirm: B sees A's public and shared-with-B entries, but NOT A's private entry.
+- As A, click "Contacts" in the header — confirm it opens as a slide-over drawer (not always-visible), search for B's username, send a request.
+- As B, open Contacts, see the pending incoming request (showing A's username, not a raw UUID), accept it.
+- As A, add a "shared" entry with B selected in "Share with" (inside "+ Add details").
+- As B, open Contacts — confirm A now appears as an accepted contact with a clickable link; click it and confirm it navigates to `/u/<A's username>`.
+- On A's timeline as viewed by B: confirm B sees A's public and shared-with-B entries, but NOT A's private entry, and that no "View as" switcher exists anymore (real navigation only).
 - As a third check: log out of B, and (without logging in) confirm `/u/<A's username>` redirects to `/login` (protected route working).
 - Confirm no entries leak before the contact request was accepted (test the shared entry visibility both before and after accepting, if practical).
+- Toggle your OS/browser dark mode preference and reload — confirm the app switches to the neutral-grey dark palette (not blue/navy-tinted), and that Inter is the rendered font (check computed `font-family` in devtools).
 
 **Step 3: Fix any issues found, then commit**
 
