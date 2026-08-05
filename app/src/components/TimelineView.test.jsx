@@ -25,7 +25,7 @@ describe('TimelineView', () => {
   it('renders one entry card per visible entry, in chronological order', () => {
     render(
       <TimelineProvider>
-        <TimelineView onSelectEntry={() => {}} />
+        <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} />
       </TimelineProvider>
     )
     // Seed data's earliest entry is "Born" (1994), latest is "Adopted a cat" (2023)
@@ -37,7 +37,7 @@ describe('TimelineView', () => {
   it('shows a year marker for each distinct year present', () => {
     render(
       <TimelineProvider>
-        <TimelineView onSelectEntry={() => {}} />
+        <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} />
       </TimelineProvider>
     )
     expect(screen.getByText('1994')).toBeInTheDocument()
@@ -49,7 +49,7 @@ describe('TimelineView', () => {
       <TimelineProvider>
         <AddTestEntryButton entry={sameYearEntry('extra-1', '2030-01-01')} />
         <AddTestEntryButton entry={sameYearEntry('extra-2', '2030-06-01')} />
-        <TimelineView onSelectEntry={() => {}} />
+        <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} />
       </TimelineProvider>
     )
     fireEvent.click(screen.getByText('add extra-1'))

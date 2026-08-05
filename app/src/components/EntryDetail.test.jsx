@@ -26,13 +26,13 @@ describe('EntryDetail', () => {
     expect(closed).toBe(true)
   })
 
-  it('shows the visibility badge when viewerMode is me', () => {
-    render(<EntryDetail entry={entry} viewerMode="me" onClose={() => {}} />)
+  it('shows the visibility badge when isOwnTimeline is true', () => {
+    render(<EntryDetail entry={entry} isOwnTimeline={true} onClose={() => {}} />)
     expect(screen.getByText('Private')).toBeInTheDocument()
   })
 
-  it('hides the visibility badge when viewerMode is not me', () => {
-    render(<EntryDetail entry={entry} viewerMode="friend" onClose={() => {}} />)
+  it('hides the visibility badge when isOwnTimeline is false', () => {
+    render(<EntryDetail entry={entry} isOwnTimeline={false} onClose={() => {}} />)
     expect(screen.queryByText('Private')).not.toBeInTheDocument()
   })
 
