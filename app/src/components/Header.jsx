@@ -7,6 +7,11 @@ const MODE_LABELS = {
   [VIEWER_MODES.PUBLIC]: 'Public',
 }
 
+// TEMPORARY: the "View as" switcher below is now inert — TimelineView no
+// longer filters on viewerMode (see the note in TimelineView.jsx), so
+// clicking these buttons changes nothing visible. Task 9 removes this
+// switcher entirely and replaces it with a real "Contacts" button; this is
+// left as-is until then rather than half-fixed here.
 export default function Header({ onAddEntry }) {
   const { viewerMode, setViewerMode } = useTimeline()
 
