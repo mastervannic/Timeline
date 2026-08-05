@@ -524,8 +524,14 @@ Read the current `app/src/index.css` first (it's currently just `@import "tailwi
   --color-danger-tint: #FDECEC;
 }
 
+/* NOT @theme here — verified against the installed Tailwind v4.3.3 that a
+   second @theme block just overwrites the first unconditionally (last-wins),
+   losing the @media scoping. A plain, unlayered :root inside @media
+   correctly overrides the @theme-generated @layer theme defaults per CSS
+   cascade-layer rules (unlayered always beats layered, regardless of
+   source order). */
 @media (prefers-color-scheme: dark) {
-  @theme {
+  :root {
     --color-bg: #232326;
     --color-surface: #2B2B30;
     --color-surface-raised: #33333A;

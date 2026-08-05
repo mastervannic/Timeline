@@ -25,6 +25,12 @@
   --color-danger-tint: #FDECEC;
 }
 
+/* Deliberately a plain :root here, NOT @theme. Tailwind v4 treats @theme
+   blocks as static/global — a second @theme just overwrites the first
+   unconditionally (last-wins), losing the @media scoping entirely. An
+   unlayered `@media { :root {...} } }` rule correctly overrides the
+   `@theme`-generated `@layer theme` defaults per normal CSS cascade-layer
+   rules (unlayered always beats layered), regardless of source order. */
 @media (prefers-color-scheme: dark) {
   :root {
     --color-bg: #232326;
