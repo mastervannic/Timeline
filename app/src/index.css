@@ -1,1 +1,47 @@
 @import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+
+@theme {
+  --font-sans: "Inter", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-bg: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #FFFFFF;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+  --color-text: #0F172A;
+  --color-text-secondary: #64748B;
+  --color-text-tertiary: #94A3B8;
+  --color-accent: #2F5FDB;
+  --color-accent-hover: #24499F;
+  --color-accent-contrast: #FFFFFF;
+  --color-accent-tint: #EAF0FD;
+  --color-success: #16A34A;
+  --color-success-tint: #E9F8EE;
+  --color-danger: #DC2626;
+  --color-danger-tint: #FDECEC;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #232326;
+    --color-surface: #2B2B30;
+    --color-surface-raised: #33333A;
+    --color-border: #3E3E44;
+    --color-border-strong: #4A4A52;
+    --color-text: #E7ECF5;
+    --color-text-secondary: #93A0B8;
+    --color-text-tertiary: #6B7893;
+    --color-accent: #6C93FF;
+    --color-accent-hover: #8CAAFF;
+    --color-accent-contrast: #0B1220;
+    --color-accent-tint: #242428;
+    --color-success: #4ADE80;
+    --color-success-tint: #123322;
+    --color-danger: #F87171;
+    --color-danger-tint: #3A1A1A;
+  }
+}
