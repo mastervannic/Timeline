@@ -7,9 +7,13 @@ const MODE_LABELS = {
   [VIEWER_MODES.PUBLIC]: 'Public',
 }
 
-// TEMPORARY: the "View as" switcher below is now inert — TimelineView no
-// longer filters on viewerMode (see the note in TimelineView.jsx), so
-// clicking these buttons changes nothing visible. Task 9 removes this
+// TEMPORARY: TimelineView no longer filters WHICH entries render based on
+// viewerMode (see the note in TimelineView.jsx) — every entry, including
+// private ones, renders regardless of the mode selected here. Switching
+// away from "Me" still has a visible effect via App.jsx's isOwnTimeline
+// derivation: it hides each entry's VisibilityBadge, so "Friend"/"Public"
+// mode shows all entries with no privacy indicator at all, which is more
+// confusing than either fully-inert or fully-correct. Task 9 removes this
 // switcher entirely and replaces it with a real "Contacts" button; this is
 // left as-is until then rather than half-fixed here.
 export default function Header({ onAddEntry }) {

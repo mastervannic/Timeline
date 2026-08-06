@@ -57,4 +57,22 @@ describe('TimelineView', () => {
 
     expect(screen.getAllByText('2030')).toHaveLength(1)
   })
+
+  it('sorts entries by date even when added out of chronological order', () => {
+    render(
+      <TimelineProvider>
+        <AddTestEntryButton entry={sameYearEntry('late-entry', '2029-01-01')} />
+        <AddTestEntryButton entry={sameYearEntry('early-entry', '1990-01-01')} />
+        <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} />
+      </TimelineProvider>
+    )
+    // Add the later date first, then the earlier date — the reducer only
+    // appends, so without TimelineView's own sort, "late-entry" would
+    // render before "early-entry".
+    fireEvent.click(screen.getByText('add late-entry'))
+    fireEvent.click(screen.getByText('add early-entry'))
+
+    const titles = screen.getAllByTestId('entry-title').map((el) => el.textContent)
+    expect(titles.indexOf('early-entry')).toBeLessThan(titles.indexOf('late-entry'))
+  })
 })
