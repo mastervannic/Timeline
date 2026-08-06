@@ -1,18 +1,20 @@
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
 import { TimelineProvider, useTimeline } from './TimelineContext'
-import { VIEWER_MODES } from '../lib/visibility'
+import { supabase } from '../lib/supabaseClient'
+
+vi.mock('../lib/supabaseClient', () => ({
+  supabase: { from: vi.fn() },
+}))
 
 function TestConsumer() {
-  const { visibleEntries, addEntry, viewerMode, setViewerMode } = useTimeline()
+  const { entries, addEntry } = useTimeline()
   return (
     <div>
-      <div data-testid="count">{visibleEntries.length}</div>
-      <div data-testid="mode">{viewerMode}</div>
+      <div data-testid="count">{entries.length}</div>
       <button
         onClick={() =>
           addEntry({
-            id: 'new-1',
             date: '2024-05-01',
             title: 'Test entry',
             description: '',
@@ -20,66 +22,56 @@ function TestConsumer() {
             milestoneType: 'general',
             visibility: 'public',
             sharedWith: [],
-            source: 'manual',
-            createdAt: new Date().toISOString(),
           })
         }
       >
         add
       </button>
-      <button onClick={() => setViewerMode(VIEWER_MODES.PUBLIC)}>go public</button>
     </div>
   )
 }
 
+function mockSelectChain(resolvedRows) {
+  const order = vi.fn().mockResolvedValue({ data: resolvedRows, error: null })
+  const eq = vi.fn(() => ({ order }))
+  const select = vi.fn(() => ({ eq }))
+  return { select, eq, order }
+}
+
 describe('TimelineContext', () => {
-  beforeEach(() => {
-    localStorage.clear()
-  })
+  it('loads entries for the given ownerId on mount', async () => {
+    const chain = mockSelectChain([{ id: '1', title: 'Existing', date: '2020-01-01' }])
+    supabase.from.mockReturnValue({ select: chain.select })
 
-  it('provides seeded entries filtered for the current viewer mode', () => {
     render(
-      <TimelineProvider>
+      <TimelineProvider ownerId="owner-1">
         <TestConsumer />
       </TimelineProvider>
     )
-    expect(screen.getByTestId('mode').textContent).toBe(VIEWER_MODES.ME)
-    // Me mode sees all seed entries
-    expect(Number(screen.getByTestId('count').textContent)).toBeGreaterThan(0)
+
+    await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('1'))
+    expect(supabase.from).toHaveBeenCalledWith('entries')
+    expect(chain.eq).toHaveBeenCalledWith('owner_id', 'owner-1')
   })
 
-  it('addEntry adds a new entry that appears in visibleEntries', () => {
+  it('addEntry inserts a row scoped to ownerId and refetches', async () => {
+    const chain = mockSelectChain([])
+    const insert = vi.fn().mockResolvedValue({ error: null })
+    supabase.from.mockReturnValue({ select: chain.select, insert })
+
     render(
-      <TimelineProvider>
+      <TimelineProvider ownerId="owner-1">
         <TestConsumer />
       </TimelineProvider>
     )
-    const before = Number(screen.getByTestId('count').textContent)
+
+    await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('0'))
     fireEvent.click(screen.getByText('add'))
-    const after = Number(screen.getByTestId('count').textContent)
-    expect(after).toBe(before + 1)
-  })
 
-  it('persists added entries to localStorage', () => {
-    render(
-      <TimelineProvider>
-        <TestConsumer />
-      </TimelineProvider>
-    )
-    fireEvent.click(screen.getByText('add'))
-    const stored = JSON.parse(localStorage.getItem('timeline-entries'))
-    expect(stored.some((e) => e.id === 'new-1')).toBe(true)
-  })
-
-  it('switching viewer mode changes visibleEntries', () => {
-    render(
-      <TimelineProvider>
-        <TestConsumer />
-      </TimelineProvider>
-    )
-    const meCount = Number(screen.getByTestId('count').textContent)
-    fireEvent.click(screen.getByText('go public'))
-    const publicCount = Number(screen.getByTestId('count').textContent)
-    expect(publicCount).toBeLessThanOrEqual(meCount)
+    await waitFor(() => {
+      expect(insert).toHaveBeenCalledWith(
+        expect.objectContaining({ owner_id: 'owner-1', title: 'Test entry' })
+      )
+    })
   })
 })

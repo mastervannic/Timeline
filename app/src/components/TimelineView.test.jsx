@@ -1,17 +1,17 @@
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
-import { TimelineProvider, useTimeline } from '../context/TimelineContext'
+import { render, screen, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { TimelineProvider } from '../context/TimelineContext'
 import TimelineView from './TimelineView'
+import { supabase } from '../lib/supabaseClient'
 
-function AddTestEntryButton({ entry }) {
-  const { addEntry } = useTimeline()
-  return <button onClick={() => addEntry(entry)}>add {entry.id}</button>
-}
+vi.mock('../lib/supabaseClient', () => ({
+  supabase: { from: vi.fn() },
+}))
 
-const sameYearEntry = (id, date) => ({
+const entry = (id, date, title) => ({
   id,
   date,
-  title: id,
+  title,
   description: '',
   media: [],
   milestoneType: 'general',
@@ -21,57 +21,84 @@ const sameYearEntry = (id, date) => ({
   createdAt: `${date}T00:00:00.000Z`,
 })
 
+// Mocks a single fetch of `.select('*').eq('owner_id', ...).order('date', ...)`
+// returning `rows` verbatim — i.e. NOT re-sorted here — so that any test
+// relying on chronological order is actually exercising TimelineView's own
+// sort, not the mock's.
+function mockEntriesResponse(rows) {
+  const order = vi.fn().mockResolvedValue({ data: rows, error: null })
+  const eq = vi.fn(() => ({ order }))
+  const select = vi.fn(() => ({ eq }))
+  supabase.from.mockReturnValue({ select })
+}
+
 describe('TimelineView', () => {
-  it('renders one entry card per visible entry, in chronological order', () => {
+  it('renders one entry card per entry, in chronological order', async () => {
+    mockEntriesResponse([
+      entry('seed-1', '1994-03-12', 'Born'),
+      entry('seed-4', '2018-11-05', 'Graduated university'),
+      entry('seed-5', '2023-07-14', 'Adopted a cat'),
+    ])
+
     render(
-      <TimelineProvider>
+      <TimelineProvider ownerId="owner-1">
         <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} />
       </TimelineProvider>
     )
-    // Seed data's earliest entry is "Born" (1994), latest is "Adopted a cat" (2023)
+
+    await waitFor(() => expect(screen.getAllByTestId('entry-title')).toHaveLength(3))
     const titles = screen.getAllByTestId('entry-title').map((el) => el.textContent)
     expect(titles[0]).toBe('Born')
     expect(titles[titles.length - 1]).toBe('Adopted a cat')
   })
 
-  it('shows a year marker for each distinct year present', () => {
+  it('shows a year marker for each distinct year present', async () => {
+    mockEntriesResponse([
+      entry('seed-1', '1994-03-12', 'Born'),
+      entry('seed-5', '2023-07-14', 'Adopted a cat'),
+    ])
+
     render(
-      <TimelineProvider>
+      <TimelineProvider ownerId="owner-1">
         <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} />
       </TimelineProvider>
     )
-    expect(screen.getByText('1994')).toBeInTheDocument()
+
+    await waitFor(() => expect(screen.getByText('1994')).toBeInTheDocument())
     expect(screen.getByText('2023')).toBeInTheDocument()
   })
 
-  it('renders exactly one year marker for two entries in the same year, not one per entry', () => {
+  it('renders exactly one year marker for two entries in the same year, not one per entry', async () => {
+    mockEntriesResponse([
+      entry('extra-1', '2030-01-01', 'extra-1'),
+      entry('extra-2', '2030-06-01', 'extra-2'),
+    ])
+
     render(
-      <TimelineProvider>
-        <AddTestEntryButton entry={sameYearEntry('extra-1', '2030-01-01')} />
-        <AddTestEntryButton entry={sameYearEntry('extra-2', '2030-06-01')} />
+      <TimelineProvider ownerId="owner-1">
         <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} />
       </TimelineProvider>
     )
-    fireEvent.click(screen.getByText('add extra-1'))
-    fireEvent.click(screen.getByText('add extra-2'))
 
+    await waitFor(() => expect(screen.getAllByTestId('entry-title')).toHaveLength(2))
     expect(screen.getAllByText('2030')).toHaveLength(1)
   })
 
-  it('sorts entries by date even when added out of chronological order', () => {
+  it('sorts entries by date even when the fetched rows arrive out of chronological order', async () => {
+    // The mock returns rows out of order — without TimelineView's own sort,
+    // "late-entry" would render before "early-entry".
+    mockEntriesResponse([
+      entry('late-entry', '2029-01-01', 'late-entry'),
+      entry('early-entry', '1990-01-01', 'early-entry'),
+    ])
+
     render(
-      <TimelineProvider>
-        <AddTestEntryButton entry={sameYearEntry('late-entry', '2029-01-01')} />
-        <AddTestEntryButton entry={sameYearEntry('early-entry', '1990-01-01')} />
+      <TimelineProvider ownerId="owner-1">
         <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} />
       </TimelineProvider>
     )
-    // Add the later date first, then the earlier date — the reducer only
-    // appends, so without TimelineView's own sort, "late-entry" would
-    // render before "early-entry".
-    fireEvent.click(screen.getByText('add late-entry'))
-    fireEvent.click(screen.getByText('add early-entry'))
 
+    await waitFor(() => expect(screen.getAllByTestId('entry-title')).toHaveLength(2))
     const titles = screen.getAllByTestId('entry-title').map((el) => el.textContent)
     expect(titles.indexOf('early-entry')).toBeLessThan(titles.indexOf('late-entry'))
   })

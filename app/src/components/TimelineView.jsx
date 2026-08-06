@@ -1,14 +1,16 @@
 import { useTimeline } from '../context/TimelineContext'
 import EntryCard from './EntryCard'
 
-// TEMPORARY (pending the Supabase TimelineContext rewrite): this reads the
-// raw, unfiltered `entries` rather than the visibility-filtered
-// `visibleEntries` that lib/visibility.js produces. Once TimelineContext is
-// rewritten to fetch from Supabase, `entries` itself will be the
-// RLS-filtered query result, and this client-side gap goes away. Until
-// then, every entry (private/shared/public) renders regardless of
-// `isOwnTimeline`. `entries` also isn't sorted by the context, so this
-// component sorts by date itself rather than relying on it.
+// `entries` comes from TimelineContext's Supabase query
+// (`.eq('owner_id', ownerId).order('date', ...)`), so visibility filtering
+// is now enforced server-side by Postgres Row Level Security rather than
+// client-side here: viewing your own timeline (RLS lets the owner see all
+// of their own rows) returns every entry regardless of `visibility`, which
+// is correct — you should see your own private entries. Viewing someone
+// else's timeline relies on RLS to only return rows they're allowed to
+// see. The query already orders by date, so the sort below is redundant in
+// production; it's kept as a cheap defensive fallback in case entries ever
+// arrive unsorted (e.g. after a local mutation).
 export default function TimelineView({ onSelectEntry, isOwnTimeline }) {
   const { entries } = useTimeline()
   const sortedEntries = [...entries].sort((a, b) => a.date.localeCompare(b.date))

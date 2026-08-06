@@ -1,50 +1,49 @@
-import { createContext, useContext, useReducer, useState, useMemo, useEffect } from 'react'
-import { entriesReducer, ADD_ENTRY } from '../lib/entriesReducer'
-import { getVisibleEntries, VIEWER_MODES } from '../lib/visibility'
-import { seedEntries } from '../data/seedEntries'
-import { MOCK_FRIEND_ID } from '../data/contacts'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { supabase } from '../lib/supabaseClient'
 
-const STORAGE_KEY = 'timeline-entries'
-
-// Contract: `entries` is always an array of full entry objects (see seedEntries.js
-// for the shape). addEntry only appends — there's no edit/delete yet. viewerMode
-// defaults to ME. Malformed or missing localStorage data falls back to seedEntries
-// rather than crashing.
 const TimelineContext = createContext(null)
 
-function loadInitialEntries() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (!stored) return seedEntries
-    const parsed = JSON.parse(stored)
-    return Array.isArray(parsed) ? parsed : seedEntries
-  } catch {
-    return seedEntries
-  }
-}
+export function TimelineProvider({ ownerId, children }) {
+  const [entries, setEntries] = useState([])
+  const [loading, setLoading] = useState(true)
 
-export function TimelineProvider({ children }) {
-  const [entries, dispatch] = useReducer(entriesReducer, null, loadInitialEntries)
-  const [viewerMode, setViewerMode] = useState(VIEWER_MODES.ME)
+  const fetchEntries = useCallback(async () => {
+    setLoading(true)
+    const { data, error } = await supabase
+      .from('entries')
+      .select('*')
+      .eq('owner_id', ownerId)
+      .order('date', { ascending: true })
+
+    if (!error) setEntries(data ?? [])
+    setLoading(false)
+  }, [ownerId])
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
-    } catch {
-      // Storage full or unavailable — in-memory state still works for this session.
-    }
-  }, [entries])
+    fetchEntries()
+  }, [fetchEntries])
 
-  const addEntry = (entry) => dispatch({ type: ADD_ENTRY, payload: entry })
+  const addEntry = async (entry) => {
+    const { error } = await supabase.from('entries').insert({
+      owner_id: ownerId,
+      date: entry.date,
+      title: entry.title,
+      description: entry.description,
+      media: entry.media,
+      milestone_type: entry.milestoneType,
+      visibility: entry.visibility,
+      shared_with: entry.sharedWith,
+      source: entry.source ?? 'manual',
+    })
+    if (!error) await fetchEntries()
+    return { error }
+  }
 
-  const visibleEntries = useMemo(
-    () => getVisibleEntries(entries, viewerMode, MOCK_FRIEND_ID),
-    [entries, viewerMode]
+  return (
+    <TimelineContext.Provider value={{ entries, loading, addEntry }}>
+      {children}
+    </TimelineContext.Provider>
   )
-
-  const value = { entries, visibleEntries, addEntry, viewerMode, setViewerMode }
-
-  return <TimelineContext.Provider value={value}>{children}</TimelineContext.Provider>
 }
 
 export function useTimeline() {
