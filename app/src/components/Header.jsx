@@ -1,3 +1,5 @@
+import { logOut } from '../lib/auth'
+
 export default function Header({ onAddEntry, onOpenContacts }) {
   return (
     <header className="flex items-center justify-between p-4 border-b border-border bg-surface">
@@ -14,6 +16,12 @@ export default function Header({ onAddEntry, onOpenContacts }) {
           className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-semibold"
         >
           + Add entry
+        </button>
+        <button
+          onClick={() => logOut()}
+          className="px-3 py-1 rounded text-sm text-text-secondary hover:text-text"
+        >
+          Log out
         </button>
       </div>
     </header>
