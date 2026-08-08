@@ -57,7 +57,12 @@ export default function ContactsPanel({ currentUserId, isOpen, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black/25 z-10" onClick={handleBackdropClick}>
-      <div className="absolute top-0 right-0 bottom-0 w-80 bg-surface shadow-lg flex flex-col">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Contacts"
+        className="absolute top-0 right-0 bottom-0 w-80 bg-surface shadow-lg flex flex-col"
+      >
         <div className="flex items-center justify-between p-4 border-b border-border">
           <span className="font-semibold text-text">Contacts</span>
           <button onClick={onClose} className="text-text-tertiary hover:text-text-secondary text-sm">

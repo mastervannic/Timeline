@@ -65,6 +65,7 @@ export default function AddEntryForm({ onSubmit, onCancel, contacts }) {
           <button
             type="button"
             onClick={() => setShowDetails(true)}
+            aria-expanded="false"
             className="text-left text-sm text-accent font-semibold"
           >
             + Add details (photo, description, visibility, sharing)
