@@ -1,5 +1,9 @@
 import { supabase } from './supabaseClient'
 
+// Reads throw on error (no sane fallback value to hand back); mutations
+// return { error } instead, since callers are typically UI event handlers
+// that want to show an inline error without a wrapping try/catch.
+
 export async function searchUsersByUsername(query) {
   const { data, error } = await supabase
     .from('profiles')
@@ -18,6 +22,12 @@ export async function sendContactRequest({ requesterId, addresseeId }) {
 }
 
 export async function listContacts(userId) {
+  // Relies on Postgres's auto-generated FK constraint names
+  // (contacts_requester_id_fkey / contacts_addressee_id_fkey) matching
+  // supabase/schema.sql. If the live DB's constraints were ever renamed
+  // (e.g. by a migration tool), PostgREST would drop the embedded
+  // username silently rather than erroring — verify against the live
+  // database if usernames ever show up missing.
   const { data, error } = await supabase
     .from('contacts')
     .select(
