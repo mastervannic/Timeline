@@ -26,6 +26,18 @@ function renderPage() {
     <MemoryRouter initialEntries={['/']}>
       <Routes>
         <Route path="/" element={<TimelinePage />} />
+        <Route path="/u/:username" element={<TimelinePage />} />
+      </Routes>
+    </MemoryRouter>
+  )
+}
+
+function renderAtPath(path) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/" element={<TimelinePage />} />
+        <Route path="/u/:username" element={<TimelinePage />} />
       </Routes>
     </MemoryRouter>
   )
@@ -68,5 +80,35 @@ describe('TimelinePage — addEntry failure/success handling', () => {
     fireEvent.click(screen.getByText('Save'))
 
     await waitFor(() => expect(screen.queryByLabelText('Title')).not.toBeInTheDocument())
+  })
+})
+
+describe('TimelinePage — /u/:username resolution', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useAuth.mockReturnValue({ session: { user: { id: 'owner-1' } }, loading: false })
+    contactsApi.listContacts.mockResolvedValue([])
+  })
+
+  it('resolves the username to a profile id and renders the timeline', async () => {
+    contactsApi.getProfileByUsername.mockResolvedValue({ id: 'bob-id', username: 'bob' })
+    const chain = mockSelectChain([])
+    supabase.from.mockReturnValue({ select: chain.select })
+
+    renderAtPath('/u/bob')
+
+    await waitFor(() => expect(contactsApi.getProfileByUsername).toHaveBeenCalledWith('bob'))
+    // Own-timeline-only chrome (Add entry button) must not render for
+    // someone else's timeline.
+    await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument())
+    expect(screen.queryByText('+ Add entry')).not.toBeInTheDocument()
+  })
+
+  it('shows "User not found." when the username lookup fails', async () => {
+    contactsApi.getProfileByUsername.mockRejectedValue(new Error('no rows'))
+
+    renderAtPath('/u/nobody')
+
+    expect(await screen.findByText('User not found.')).toBeInTheDocument()
   })
 })

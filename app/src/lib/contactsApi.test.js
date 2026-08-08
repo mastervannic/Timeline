@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { searchUsersByUsername, sendContactRequest, listContacts, acceptContact, declineContact } from './contactsApi'
+import {
+  searchUsersByUsername,
+  sendContactRequest,
+  listContacts,
+  acceptContact,
+  declineContact,
+  getProfileByUsername,
+} from './contactsApi'
 import { supabase } from './supabaseClient'
 
 vi.mock('./supabaseClient', () => ({
@@ -64,5 +71,17 @@ describe('contactsApi', () => {
 
     expect(del).toHaveBeenCalled()
     expect(eq).toHaveBeenCalledWith('id', 'contact-1')
+  })
+
+  it('getProfileByUsername fetches a single profile by username', async () => {
+    const single = vi.fn().mockResolvedValue({ data: { id: 'u2', username: 'bob' }, error: null })
+    const eq = vi.fn(() => ({ single }))
+    const select = vi.fn(() => ({ eq }))
+    supabase.from.mockReturnValue({ select })
+
+    const result = await getProfileByUsername('bob')
+
+    expect(eq).toHaveBeenCalledWith('username', 'bob')
+    expect(result).toEqual({ id: 'u2', username: 'bob' })
   })
 })

@@ -38,6 +38,12 @@ export async function listContacts(userId) {
   return data
 }
 
+export async function getProfileByUsername(username) {
+  const { data, error } = await supabase.from('profiles').select('*').eq('username', username).single()
+  if (error) throw error
+  return data
+}
+
 export async function acceptContact(contactId) {
   const { error } = await supabase.from('contacts').update({ status: 'accepted' }).eq('id', contactId)
   return { error }

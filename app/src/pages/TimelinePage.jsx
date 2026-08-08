@@ -2,19 +2,12 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { TimelineProvider, useTimeline } from '../context/TimelineContext'
-import { listContacts } from '../lib/contactsApi'
+import { listContacts, getProfileByUsername } from '../lib/contactsApi'
 import Header from '../components/Header'
 import TimelineView from '../components/TimelineView'
 import EntryDetail from '../components/EntryDetail'
 import AddEntryForm from '../components/AddEntryForm'
 import ContactsPanel from '../components/ContactsPanel'
-
-// NOTE: resolving a `/u/:username` param to a profile id requires a
-// profiles lookup by username. For this task, `/u/:username` is wired
-// up but the lookup itself (username -> id) is left as a follow-up if
-// not already covered — check app/src/lib/contactsApi.js's
-// searchUsersByUsername or add a small getProfileByUsername helper if
-// needed when implementing this task. (Task 11 adds this.)
 
 function TimelineShell({ ownerId, isOwnTimeline, contacts }) {
   const { addEntry } = useTimeline()
@@ -71,10 +64,33 @@ export default function TimelinePage() {
   const { username } = useParams()
   const isOwnTimeline = !username
 
-  // Own timeline: ownerId is the logged-in user. Someone else's
-  // timeline: resolve `username` to a profile id first (implementer:
-  // add this lookup — see note above; Task 11 adds it).
-  const ownerId = session.user.id
+  // Own timeline: ownerId resolves synchronously to the logged-in user.
+  // Someone else's timeline: resolve `username` to a profile id via a
+  // lookup, with loading/not-found states while that resolves.
+  const [ownerId, setOwnerId] = useState(isOwnTimeline ? session.user.id : null)
+  const [profileLoading, setProfileLoading] = useState(!isOwnTimeline)
+  const [profileNotFound, setProfileNotFound] = useState(false)
+
+  useEffect(() => {
+    if (isOwnTimeline) {
+      setOwnerId(session.user.id)
+      setProfileLoading(false)
+      setProfileNotFound(false)
+      return
+    }
+    setOwnerId(null)
+    setProfileLoading(true)
+    setProfileNotFound(false)
+    getProfileByUsername(username)
+      .then((profile) => {
+        setOwnerId(profile.id)
+        setProfileLoading(false)
+      })
+      .catch(() => {
+        setProfileNotFound(true)
+        setProfileLoading(false)
+      })
+  }, [isOwnTimeline, username, session.user.id])
 
   const [acceptedContacts, setAcceptedContacts] = useState([])
 
@@ -92,6 +108,13 @@ export default function TimelinePage() {
       setAcceptedContacts(accepted)
     })
   }, [isOwnTimeline, session.user.id])
+
+  if (profileLoading) {
+    return <div className="p-8 text-center text-text-secondary">Loading...</div>
+  }
+  if (profileNotFound) {
+    return <div className="p-8 text-center text-text-secondary">User not found.</div>
+  }
 
   return (
     <TimelineProvider ownerId={ownerId}>
