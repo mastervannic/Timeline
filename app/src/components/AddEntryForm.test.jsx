@@ -72,6 +72,11 @@ describe('AddEntryForm', () => {
     expect(cancelled).toBe(true)
   })
 
+  it('shows submitError when provided', () => {
+    render(<AddEntryForm onSubmit={() => {}} onCancel={() => {}} contacts={contacts} submitError="Something went wrong" />)
+    expect(screen.getByText('Something went wrong')).toBeInTheDocument()
+  })
+
   it('calls onCancel when the Escape key is pressed', () => {
     let cancelled = false
     render(<AddEntryForm onSubmit={() => {}} onCancel={() => { cancelled = true }} contacts={contacts} />)

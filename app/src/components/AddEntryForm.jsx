@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useCloseOnEscape } from '../lib/useCloseOnEscape'
 
-export default function AddEntryForm({ onSubmit, onCancel, contacts }) {
+export default function AddEntryForm({ onSubmit, onCancel, contacts, submitError }) {
   const [date, setDate] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -40,6 +40,7 @@ export default function AddEntryForm({ onSubmit, onCancel, contacts }) {
     >
       <form onSubmit={handleSubmit} className="bg-surface rounded-lg max-w-lg w-full p-6 flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-text">Add entry</h2>
+        {submitError && <p role="alert" className="text-sm text-danger">{submitError}</p>}
 
         <div className="flex gap-2">
           <input
