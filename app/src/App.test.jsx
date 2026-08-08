@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import App from './App'
-import { supabase } from './lib/supabaseClient'
 
 vi.mock('./lib/supabaseClient', () => ({
   supabase: {
