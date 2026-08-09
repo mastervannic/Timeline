@@ -59,7 +59,14 @@ function TimelineShell({ ownerId, isOwnTimeline, contacts }) {
   )
 }
 
-export default function TimelinePage() {
+// Keyed by :username in the wrapper below so React fully remounts this
+// component (discarding all state) on navigation between profiles, e.g.
+// /u/bob -> /u/carol. React Router does NOT remount on a param change to
+// the same route element, so without the key, a stale ownerId/profile
+// could theoretically render for one frame before the new lookup's effect
+// commits — a full remount closes that off structurally rather than
+// relying on manually resetting each piece of state in the right order.
+function TimelinePageForRoute() {
   const { session } = useAuth()
   const { username } = useParams()
   const isOwnTimeline = !username
@@ -78,7 +85,6 @@ export default function TimelinePage() {
       setProfileNotFound(false)
       return
     }
-    setOwnerId(null)
     setProfileLoading(true)
     setProfileNotFound(false)
     getProfileByUsername(username)
@@ -121,4 +127,9 @@ export default function TimelinePage() {
       <TimelineShell ownerId={ownerId} isOwnTimeline={isOwnTimeline} contacts={acceptedContacts} />
     </TimelineProvider>
   )
+}
+
+export default function TimelinePage() {
+  const { username } = useParams()
+  return <TimelinePageForRoute key={username ?? 'own'} />
 }

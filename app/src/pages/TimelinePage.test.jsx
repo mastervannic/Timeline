@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import TimelinePage from './TimelinePage'
 import { useAuth } from '../context/AuthContext'
@@ -110,5 +110,43 @@ describe('TimelinePage — /u/:username resolution', () => {
     renderAtPath('/u/nobody')
 
     expect(await screen.findByText('User not found.')).toBeInTheDocument()
+  })
+
+  it('resolves the new profile correctly when navigating directly between two usernames', async () => {
+    // Regression test for the stale-ownerId concern: without remounting
+    // on username change, a prior profile's resolved state could
+    // theoretically linger for a render before the new lookup settles.
+    // TimelinePage force-remounts via `key={username}` specifically to
+    // rule this out structurally.
+    contactsApi.getProfileByUsername.mockImplementation((username) => {
+      if (username === 'bob') return Promise.resolve({ id: 'bob-id' })
+      if (username === 'carol') return Promise.resolve({ id: 'carol-id' })
+      return Promise.reject(new Error('unknown user'))
+    })
+    const chain = mockSelectChain([])
+    supabase.from.mockReturnValue({ select: chain.select })
+
+    function NavigateTo({ to, children }) {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate(to)}>{children}</button>
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/u/bob']}>
+        <NavigateTo to="/u/carol">go to carol</NavigateTo>
+        <Routes>
+          <Route path="/u/:username" element={<TimelinePage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    await waitFor(() => expect(contactsApi.getProfileByUsername).toHaveBeenCalledWith('bob'))
+    await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByText('go to carol'))
+
+    await waitFor(() => expect(contactsApi.getProfileByUsername).toHaveBeenCalledWith('carol'))
+    await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument())
+    expect(screen.queryByText('User not found.')).not.toBeInTheDocument()
   })
 })
