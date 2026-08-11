@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { signUp } from '../lib/auth'
 
 export default function SignupForm() {
@@ -6,12 +7,17 @@ export default function SignupForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
+  const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
     const { error } = await signUp({ email, password, username })
-    if (error) setError(error.message)
+    if (error) {
+      setError(error.message)
+    } else {
+      navigate('/')
+    }
   }
 
   return (
