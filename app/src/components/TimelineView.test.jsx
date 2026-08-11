@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { TimelineProvider } from '../context/TimelineContext'
 import TimelineView from './TimelineView'
@@ -101,5 +101,34 @@ describe('TimelineView', () => {
     await waitFor(() => expect(screen.getAllByTestId('entry-title')).toHaveLength(2))
     const titles = screen.getAllByTestId('entry-title').map((el) => el.textContent)
     expect(titles.indexOf('early-entry')).toBeLessThan(titles.indexOf('late-entry'))
+  })
+
+  it('shows an empty state with a CTA on your own empty timeline', async () => {
+    mockEntriesResponse([])
+    let addClicked = false
+
+    render(
+      <TimelineProvider ownerId="owner-1">
+        <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} onAddEntry={() => { addClicked = true }} />
+      </TimelineProvider>
+    )
+
+    const cta = await screen.findByText('+ Add your first entry')
+    expect(screen.getByText('Your timeline starts here')).toBeInTheDocument()
+    fireEvent.click(cta)
+    expect(addClicked).toBe(true)
+  })
+
+  it('shows a neutral empty message, no CTA, on someone else\'s empty timeline', async () => {
+    mockEntriesResponse([])
+
+    render(
+      <TimelineProvider ownerId="owner-1">
+        <TimelineView onSelectEntry={() => {}} isOwnTimeline={false} />
+      </TimelineProvider>
+    )
+
+    await screen.findByText('No entries to show.')
+    expect(screen.queryByText('+ Add your first entry')).not.toBeInTheDocument()
   })
 })

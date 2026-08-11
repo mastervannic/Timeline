@@ -21,7 +21,11 @@ function TimelineShell({ ownerId, isOwnTimeline, contacts }) {
       {isOwnTimeline && (
         <Header onAddEntry={() => setShowAddForm(true)} onOpenContacts={() => setShowContacts(true)} />
       )}
-      <TimelineView onSelectEntry={setSelectedEntry} isOwnTimeline={isOwnTimeline} />
+      <TimelineView
+        onSelectEntry={setSelectedEntry}
+        isOwnTimeline={isOwnTimeline}
+        onAddEntry={() => setShowAddForm(true)}
+      />
       {isOwnTimeline && (
         <ContactsPanel currentUserId={ownerId} isOpen={showContacts} onClose={() => setShowContacts(false)} />
       )}

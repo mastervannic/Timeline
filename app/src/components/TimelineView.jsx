@@ -11,11 +11,36 @@ import EntryCard from './EntryCard'
 // see. The query already orders by date, so the sort below is redundant in
 // production; it's kept as a cheap defensive fallback in case entries ever
 // arrive unsorted (e.g. after a local mutation).
-export default function TimelineView({ onSelectEntry, isOwnTimeline }) {
+export default function TimelineView({ onSelectEntry, isOwnTimeline, onAddEntry }) {
   const { entries } = useTimeline()
   const sortedEntries = [...entries].sort((a, b) => a.date.localeCompare(b.date))
 
   let lastYear = null
+
+  if (sortedEntries.length === 0) {
+    return (
+      <div className="max-w-2xl mx-auto p-4">
+        <div className="text-center py-16">
+          {isOwnTimeline ? (
+            <>
+              <h2 className="text-lg font-semibold text-text mb-1">Your timeline starts here</h2>
+              <p className="text-sm text-text-secondary mb-4">
+                Add a memory from today, or go back and fill in something from years ago.
+              </p>
+              <button
+                onClick={onAddEntry}
+                className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-semibold"
+              >
+                + Add your first entry
+              </button>
+            </>
+          ) : (
+            <p className="text-sm text-text-secondary">No entries to show.</p>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="max-w-2xl mx-auto p-4">
