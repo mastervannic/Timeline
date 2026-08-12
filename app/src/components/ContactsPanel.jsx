@@ -18,6 +18,7 @@ export default function ContactsPanel({ currentUserId, isOpen, onClose }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [contacts, setContacts] = useState([])
+  const [error, setError] = useState(null)
 
   useCloseOnEscape(onClose)
 
@@ -31,21 +32,39 @@ export default function ContactsPanel({ currentUserId, isOpen, onClose }) {
   if (!isOpen) return null
 
   const handleSearch = async () => {
-    setResults(await searchUsersByUsername(query))
+    const found = await searchUsersByUsername(query)
+    // Exclude yourself — searching your own username shouldn't offer a
+    // self-contact "Add" button.
+    setResults(found.filter((user) => user.id !== currentUserId))
   }
 
   const handleAdd = async (addresseeId) => {
-    await sendContactRequest({ requesterId: currentUserId, addresseeId })
+    const { error } = await sendContactRequest({ requesterId: currentUserId, addresseeId })
+    if (error) {
+      setError(error.message ?? 'Failed to send contact request. Please try again.')
+    } else {
+      setError(null)
+    }
   }
 
   const handleAccept = async (contactId) => {
-    await acceptContact(contactId)
-    refreshContacts()
+    const { error } = await acceptContact(contactId)
+    if (error) {
+      setError(error.message ?? 'Failed to accept the request. Please try again.')
+    } else {
+      setError(null)
+      refreshContacts()
+    }
   }
 
   const handleDecline = async (contactId) => {
-    await declineContact(contactId)
-    refreshContacts()
+    const { error } = await declineContact(contactId)
+    if (error) {
+      setError(error.message ?? 'Failed to decline the request. Please try again.')
+    } else {
+      setError(null)
+      refreshContacts()
+    }
   }
 
   const incoming = contacts.filter((c) => c.addressee_id === currentUserId && c.status === 'pending')
@@ -71,6 +90,7 @@ export default function ContactsPanel({ currentUserId, isOpen, onClose }) {
         </div>
 
         <div className="p-4 flex flex-col gap-4 overflow-y-auto">
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <div>
             <div className="flex gap-2">
               <input

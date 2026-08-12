@@ -36,7 +36,8 @@ create table public.contacts (
   addressee_id uuid not null references public.profiles(id) on delete cascade,
   status text not null default 'pending' check (status in ('pending', 'accepted')),
   created_at timestamptz not null default now(),
-  unique (requester_id, addressee_id)
+  unique (requester_id, addressee_id),
+  check (requester_id <> addressee_id)
 );
 
 alter table public.contacts enable row level security;

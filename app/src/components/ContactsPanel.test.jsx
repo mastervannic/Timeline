@@ -96,4 +96,73 @@ describe('ContactsPanel', () => {
       expect(link.closest('a')).toHaveAttribute('href', '/u/jordan_ellis')
     })
   })
+
+  it('excludes yourself from search results', async () => {
+    contactsApi.listContacts.mockResolvedValue([])
+    contactsApi.searchUsersByUsername.mockResolvedValue([
+      { id: 'u1', username: 'me' },
+      { id: 'u2', username: 'bob' },
+    ])
+
+    renderPanel()
+    fireEvent.change(screen.getByPlaceholderText('Search by username'), { target: { value: 'e' } })
+    fireEvent.click(screen.getByText('Search'))
+
+    await waitFor(() => expect(screen.getByText('bob')).toBeInTheDocument())
+    expect(screen.queryByText('me')).not.toBeInTheDocument()
+  })
+
+  it('shows an error when sending a contact request fails', async () => {
+    contactsApi.listContacts.mockResolvedValue([])
+    contactsApi.searchUsersByUsername.mockResolvedValue([{ id: 'u2', username: 'bob' }])
+    contactsApi.sendContactRequest.mockResolvedValue({ error: { message: 'Request already sent' } })
+
+    renderPanel()
+    fireEvent.change(screen.getByPlaceholderText('Search by username'), { target: { value: 'bob' } })
+    fireEvent.click(screen.getByText('Search'))
+    await waitFor(() => screen.getByText('Add'))
+    fireEvent.click(screen.getByText('Add'))
+
+    await waitFor(() => expect(screen.getByText('Request already sent')).toBeInTheDocument())
+  })
+
+  it('shows an error when accepting a request fails', async () => {
+    contactsApi.listContacts.mockResolvedValue([
+      {
+        id: 'c1',
+        status: 'pending',
+        requester_id: 'u3',
+        addressee_id: 'u1',
+        requester: { username: 'charlie' },
+        addressee: { username: 'alice' },
+      },
+    ])
+    contactsApi.acceptContact.mockResolvedValue({ error: { message: 'Failed to accept' } })
+
+    renderPanel()
+    await waitFor(() => screen.getByText('Accept'))
+    fireEvent.click(screen.getByText('Accept'))
+
+    await waitFor(() => expect(screen.getByText('Failed to accept')).toBeInTheDocument())
+  })
+
+  it('shows an error when declining a request fails', async () => {
+    contactsApi.listContacts.mockResolvedValue([
+      {
+        id: 'c1',
+        status: 'pending',
+        requester_id: 'u3',
+        addressee_id: 'u1',
+        requester: { username: 'charlie' },
+        addressee: { username: 'alice' },
+      },
+    ])
+    contactsApi.declineContact.mockResolvedValue({ error: { message: 'Failed to decline' } })
+
+    renderPanel()
+    await waitFor(() => screen.getByText('Decline'))
+    fireEvent.click(screen.getByText('Decline'))
+
+    await waitFor(() => expect(screen.getByText('Failed to decline')).toBeInTheDocument())
+  })
 })

@@ -216,9 +216,14 @@ create policy "others can view shared or public entries"
 3. Paste the entire contents of `supabase/schema.sql` and click **Run**.
 4. Expected: "Success. No rows returned."
 
-**Step 3: Disable email confirmation for local dev**
+**Step 3: Configure the Email auth provider**
 
-Since this project isn't sending real confirmation emails yet: go to **Authentication → Providers → Email**, and turn **off** "Confirm email". Without this, `signUp()` won't return an active session immediately, which the app currently requires (it inserts the `profiles` row right after signup). Revisit this before any real public launch.
+Two separate settings under **Authentication → Providers → Email** are both required — a fresh Supabase project can have either one wrong, and they fail differently (discovered the hard way during Task 12's manual verification against a paused-then-resumed project, where both had reverted):
+
+1. **"Enable Email provider" must be ON.** If it's off, `signUp()`/`signInWithPassword()` fail outright with `{"code":"email_provider_disabled","message":"Email signups are disabled"}` — a 400 from `/auth/v1/signup`, visible in the browser network tab.
+2. **"Confirm email" must be OFF**, since this project isn't sending real confirmation emails. If it's on, `signUp()` succeeds (200) but returns no active session, so the very next `profiles` insert fails with a Postgres RLS violation (`new row violates row-level security policy for table "profiles"`, code 42501) — because `auth.uid()` is null without a session. Revisit both settings before any real public launch (email confirmation in particular should almost certainly be re-enabled then).
+
+If email signup errors ever recur, check both toggles before assuming it's a code bug — this exact sequence (provider disabled, then confirm-email re-enabled) is what happened when the project was paused and resumed.
 
 **Step 4: Verify**
 
