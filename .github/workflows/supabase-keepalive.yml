@@ -1,3 +1,4 @@
+# Pings Supabase daily so the free-tier project doesn't auto-pause.
 name: Supabase keep-alive ping
 
 on:
