@@ -6,6 +6,8 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    host: true,
+    port: 5173,
     watch: {
       // Native fs.watch doesn't work over this project's network-share
       // working directory; polling is required for HMR to function.

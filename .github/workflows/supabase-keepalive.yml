@@ -1,8 +1,9 @@
-# Pings Supabase daily so the free-tier project doesn't auto-pause.
+# Pings Supabase twice daily so the free-tier project doesn't auto-pause.
 name: Supabase keep-alive ping
 
 on:
   schedule:
+    - cron: '0 10 * * *'
     - cron: '0 22 * * *'
   workflow_dispatch: {}
 
