@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { signUp } from '../lib/auth'
 
 export default function SignupForm() {
@@ -42,6 +42,12 @@ export default function SignupForm() {
       <button type="submit" className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-accent-contrast font-semibold">
         Sign up
       </button>
+      <p className="text-sm text-text-secondary text-center">
+        Already have an account?{' '}
+        <Link to="/login" className="text-accent hover:underline font-medium">
+          Log in
+        </Link>
+      </p>
     </form>
   )
 }
