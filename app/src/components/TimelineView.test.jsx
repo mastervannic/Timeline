@@ -131,4 +131,46 @@ describe('TimelineView', () => {
     await screen.findByText('No entries to show.')
     expect(screen.queryByText('+ Add your first entry')).not.toBeInTheDocument()
   })
+
+  it('renders a Born marker first when a birthdate is provided, even with no entries', async () => {
+    mockEntriesResponse([])
+
+    render(
+      <TimelineProvider ownerId="owner-1">
+        <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} onAddEntry={() => {}} birthdate="1994-03-12" />
+      </TimelineProvider>
+    )
+
+    expect(await screen.findByTestId('born-marker')).toHaveTextContent('Born')
+    expect(screen.getByTestId('born-marker')).toHaveTextContent('1994')
+  })
+
+  it('renders the Born marker before real entries, without a duplicate year header for a matching year', async () => {
+    mockEntriesResponse([entry('seed-1', '1994-06-01', 'First real entry')])
+
+    render(
+      <TimelineProvider ownerId="owner-1">
+        <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} birthdate="1994-03-12" />
+      </TimelineProvider>
+    )
+
+    await waitFor(() => expect(screen.getAllByTestId('entry-title')).toHaveLength(1))
+    expect(screen.getAllByText('1994')).toHaveLength(1)
+    const marker = screen.getByTestId('born-marker')
+    const firstEntry = screen.getByTestId('entry-title')
+    expect(marker.compareDocumentPosition(firstEntry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('renders no Born marker when birthdate is not provided (existing behavior)', async () => {
+    mockEntriesResponse([])
+
+    render(
+      <TimelineProvider ownerId="owner-1">
+        <TimelineView onSelectEntry={() => {}} isOwnTimeline={true} onAddEntry={() => {}} />
+      </TimelineProvider>
+    )
+
+    await screen.findByText('Your timeline starts here')
+    expect(screen.queryByTestId('born-marker')).not.toBeInTheDocument()
+  })
 })
