@@ -101,10 +101,14 @@ export default function BirthdateOnboarding() {
     return () => clearTimeout(timer)
   }, [celebrating, goHome])
 
-  // Checked before the revisit guard below: once a submission has completed
-  // successfully, `celebrating` must win even though refreshProfile() has by
-  // then already updated `profile.birthdate` — otherwise the guard would
-  // redirect home immediately and the celebration screen would never show.
+  // Checked before both guards below. On the submit path itself this
+  // ordering vs. profile?.birthdate is what matters (see that guard's
+  // comment) — profileLoading is normally already false by the time
+  // celebrating flips true. But it also has to win over profileLoading
+  // for a narrower case: a background session/token refresh while this
+  // screen is showing re-triggers AuthContext's profile fetch, which
+  // would otherwise blank this screen for that window instead of letting
+  // the celebration finish.
   if (celebrating) {
     return (
       <div className="max-w-sm mx-auto mt-16 p-6 bg-surface border border-border rounded-lg flex flex-col items-center gap-2 py-10">
