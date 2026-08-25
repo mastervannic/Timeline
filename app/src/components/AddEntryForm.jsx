@@ -20,7 +20,6 @@ export default function AddEntryForm({ onSubmit, onCancel, contacts, submitError
   const handleSubmit = (e) => {
     e.preventDefault()
     onSubmit({
-      id: crypto.randomUUID(),
       date,
       title,
       description,
@@ -29,7 +28,6 @@ export default function AddEntryForm({ onSubmit, onCancel, contacts, submitError
       visibility,
       sharedWith: visibility === 'shared' ? sharedWith : [],
       source: 'manual',
-      createdAt: new Date().toISOString(),
     })
   }
 

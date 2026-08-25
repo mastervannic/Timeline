@@ -22,7 +22,6 @@ describe('AddEntryForm', () => {
       visibility: 'private',
       sharedWith: [],
     })
-    expect(submitted.id).toBeTruthy()
   })
 
   it('hides the details fields until "+ Add details" is clicked', () => {
