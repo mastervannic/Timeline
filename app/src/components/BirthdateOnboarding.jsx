@@ -1,26 +1,55 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { setBirthdate } from '../lib/auth'
+
+// Slightly longer than the 0.6s birth-pop animation, so the timeout only
+// ever fires as a fallback once the animation has had time to finish.
+const CELEBRATION_FALLBACK_MS = 900
 
 export default function BirthdateOnboarding() {
   const { session, refreshProfile } = useAuth()
   const [birthdate, setBirthdateValue] = useState('')
   const [error, setError] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
   const [celebrating, setCelebrating] = useState(false)
   const navigate = useNavigate()
+  // Both onAnimationEnd and the fallback timer can fire navigate() — this
+  // guards against doing it twice (harmless with react-router, but we don't
+  // want to rely on that).
+  const navigatedRef = useRef(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
-    const { error } = await setBirthdate({ userId: session.user.id, birthdate })
-    if (error) {
-      setError(error.message)
+    setSubmitting(true)
+    const { error: saveError } = await setBirthdate({ userId: session.user.id, birthdate })
+    if (saveError) {
+      setError(saveError.message)
+      setSubmitting(false)
       return
     }
     await refreshProfile()
+    // Left true through the celebration transition — the form unmounts, so
+    // there's nothing left to re-enable.
     setCelebrating(true)
   }
+
+  const goHome = useCallback(() => {
+    if (navigatedRef.current) return
+    navigatedRef.current = true
+    navigate('/')
+  }, [navigate])
+
+  // Fallback in case animationend never fires — e.g. a prefers-reduced-motion
+  // stylesheet setting `animation: none`, or a backgrounded tab suspending
+  // animations. This is the reliable path off the screen; onAnimationEnd is
+  // just a (usually faster) best-effort trigger for the same navigation.
+  useEffect(() => {
+    if (!celebrating) return
+    const timer = setTimeout(goHome, CELEBRATION_FALLBACK_MS)
+    return () => clearTimeout(timer)
+  }, [celebrating, goHome])
 
   if (celebrating) {
     return (
@@ -28,7 +57,7 @@ export default function BirthdateOnboarding() {
         <span
           role="status"
           className="text-4xl animate-birth"
-          onAnimationEnd={() => navigate('/')}
+          onAnimationEnd={goHome}
           aria-label="Your timeline begins"
         >
           🎉
@@ -46,7 +75,6 @@ export default function BirthdateOnboarding() {
         Date of birth
         <input
           type="date"
-          aria-label="Date of birth"
           value={birthdate}
           onChange={(e) => setBirthdateValue(e.target.value)}
           max={new Date().toISOString().slice(0, 10)}
@@ -54,8 +82,12 @@ export default function BirthdateOnboarding() {
           className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text"
         />
       </label>
-      <button type="submit" className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-accent-contrast font-semibold">
-        Start my timeline
+      <button
+        type="submit"
+        disabled={submitting}
+        className="px-3 py-1 rounded bg-accent hover:bg-accent-hover text-accent-contrast font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        {submitting ? 'Saving…' : 'Start my timeline'}
       </button>
     </form>
   )

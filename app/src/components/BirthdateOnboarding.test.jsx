@@ -1,6 +1,6 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import BirthdateOnboarding from './BirthdateOnboarding'
 import { useAuth } from '../context/AuthContext'
 import { setBirthdate } from '../lib/auth'
@@ -24,6 +24,10 @@ function renderPage() {
 }
 
 describe('BirthdateOnboarding', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('submits the entered date and shows a success state, then navigates home', async () => {
     const refreshProfile = vi.fn().mockResolvedValue()
     useAuth.mockReturnValue({ session: { user: { id: 'user-1' } }, refreshProfile })
@@ -52,5 +56,51 @@ describe('BirthdateOnboarding', () => {
     await waitFor(() => expect(screen.getByText('DB down')).toBeInTheDocument())
     expect(screen.getByLabelText('Date of birth')).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('disables the submit button and shows a saving state while the request is in flight', async () => {
+    useAuth.mockReturnValue({ session: { user: { id: 'user-1' } }, refreshProfile: vi.fn() })
+    let resolveSave
+    setBirthdate.mockReturnValue(new Promise((resolve) => { resolveSave = resolve }))
+
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1994-03-12' } })
+    fireEvent.click(screen.getByText('Start my timeline'))
+
+    const button = await screen.findByText('Saving…')
+    expect(button).toBeDisabled()
+
+    await act(async () => {
+      resolveSave({ error: null })
+    })
+  })
+
+  it('navigates home via the fallback timer even if animationend never fires', async () => {
+    vi.useFakeTimers()
+    const refreshProfile = vi.fn().mockResolvedValue()
+    useAuth.mockReturnValue({ session: { user: { id: 'user-1' } }, refreshProfile })
+    setBirthdate.mockResolvedValue({ error: null })
+
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1994-03-12' } })
+    fireEvent.click(screen.getByText('Start my timeline'))
+
+    // Let the setBirthdate/refreshProfile promise chain resolve without
+    // relying on waitFor's real-timer-based polling while timers are faked.
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(screen.getByRole('status')).toBeInTheDocument()
+
+    // Deliberately do NOT fire animationend — advance past the fallback
+    // timeout instead and confirm navigation still happens.
+    await act(async () => {
+      vi.advanceTimersByTime(900)
+    })
+
+    expect(screen.getByText('the timeline')).toBeInTheDocument()
   })
 })
