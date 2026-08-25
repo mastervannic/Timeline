@@ -24,3 +24,8 @@ export async function logOut() {
   const { error } = await supabase.auth.signOut()
   return { error }
 }
+
+export async function setBirthdate({ userId, birthdate }) {
+  const { error } = await supabase.from('profiles').update({ birthdate }).eq('id', userId)
+  return { error }
+}
