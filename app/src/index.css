@@ -51,3 +51,14 @@
     --color-danger-tint: #3A1A1A;
   }
 }
+
+@keyframes birth-pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-birth {
+  display: inline-block;
+  animation: birth-pop 0.6s ease-out;
+}
