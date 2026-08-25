@@ -8,6 +8,7 @@ create extension if not exists pgcrypto;
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   username text unique not null,
+  birthdate date,
   created_at timestamptz not null default now()
 );
 
@@ -114,3 +115,26 @@ create policy "others can view shared or public entries"
       and public.are_contacts(auth.uid(), owner_id)
     )
   );
+
+-- entries must fall on or after the owner's birthdate — the birthdate
+-- defines the actual start of a user's timeline (see
+-- docs/plans/2026-08-25-birthdate-onboarding-design.md). A null birthdate
+-- means onboarding hasn't completed yet, so no entries are allowed at all.
+create or replace function public.enforce_entry_not_before_birthdate()
+returns trigger
+language plpgsql
+as $$
+declare
+  owner_birthdate date;
+begin
+  select birthdate into owner_birthdate from public.profiles where id = new.owner_id;
+  if owner_birthdate is null or new.date < owner_birthdate then
+    raise exception 'Entry date must be on or after your timeline''s start date (your birthdate)';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger entries_not_before_birthdate
+  before insert or update on public.entries
+  for each row execute function public.enforce_entry_not_before_birthdate();
