@@ -41,7 +41,7 @@ function celebrationMessage(birthdateStr) {
 }
 
 export default function BirthdateOnboarding() {
-  const { session, profile, refreshProfile } = useAuth()
+  const { session, profile, profileLoading, refreshProfile } = useAuth()
   const [birthdate, setBirthdateValue] = useState('')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -120,6 +120,16 @@ export default function BirthdateOnboarding() {
         <p className="text-sm text-text-secondary text-center">{celebrationMessage(birthdate)}</p>
       </div>
     )
+  }
+
+  // Guards against the race on a hard reload/revisit of /welcome: session
+  // resolves quickly but the profile fetch may still be in flight, during
+  // which `profile` is still null (not because birthdate is actually
+  // unset). Render nothing until the fetch settles, same pattern as
+  // RequireBirthdate, so an already-onboarded user can't see (and resubmit)
+  // the form before the redirect below has the data it needs.
+  if (profileLoading) {
+    return null
   }
 
   if (profile?.birthdate) {

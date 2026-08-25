@@ -205,4 +205,19 @@ describe('BirthdateOnboarding', () => {
     expect(await screen.findByText('the timeline')).toBeInTheDocument()
     expect(screen.queryByLabelText('Date of birth')).not.toBeInTheDocument()
   })
+
+  it('renders nothing while the profile is loading, instead of showing the form or redirecting', () => {
+    useAuth.mockReturnValue({
+      session: { user: { id: 'user-1' } },
+      profile: null,
+      profileLoading: true,
+      refreshProfile: vi.fn(),
+    })
+
+    const { container } = renderPage()
+
+    expect(container).toBeEmptyDOMElement()
+    expect(screen.queryByLabelText('Date of birth')).not.toBeInTheDocument()
+    expect(screen.queryByText('the timeline')).not.toBeInTheDocument()
+  })
 })
