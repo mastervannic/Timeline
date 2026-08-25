@@ -1,15 +1,19 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import BirthdateOnboarding from './BirthdateOnboarding'
 import { useAuth } from '../context/AuthContext'
 import { setBirthdate } from '../lib/auth'
+import { createAccountCreatedEntry } from '../lib/entries'
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: vi.fn(),
 }))
 vi.mock('../lib/auth', () => ({
   setBirthdate: vi.fn(),
+}))
+vi.mock('../lib/entries', () => ({
+  createAccountCreatedEntry: vi.fn(),
 }))
 
 function renderPage() {
@@ -24,6 +28,10 @@ function renderPage() {
 }
 
 describe('BirthdateOnboarding', () => {
+  beforeEach(() => {
+    createAccountCreatedEntry.mockResolvedValue({ error: null })
+  })
+
   afterEach(() => {
     vi.useRealTimers()
   })
@@ -140,5 +148,48 @@ describe('BirthdateOnboarding', () => {
     })
 
     expect(screen.getByText('the timeline')).toBeInTheDocument()
+  })
+
+  it('creates the "Created Timeline Account" entry after a successful save', async () => {
+    const refreshProfile = vi.fn().mockResolvedValue()
+    useAuth.mockReturnValue({ session: { user: { id: 'user-1' } }, profile: null, refreshProfile })
+    setBirthdate.mockResolvedValue({ error: null })
+
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1994-03-12' } })
+    fireEvent.click(screen.getByText('Start my timeline'))
+
+    await waitFor(() =>
+      expect(createAccountCreatedEntry).toHaveBeenCalledWith({
+        ownerId: 'user-1',
+        date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      })
+    )
+  })
+
+  it('still shows the celebration even if creating the account-created entry fails', async () => {
+    const refreshProfile = vi.fn().mockResolvedValue()
+    useAuth.mockReturnValue({ session: { user: { id: 'user-1' } }, profile: null, refreshProfile })
+    setBirthdate.mockResolvedValue({ error: null })
+    createAccountCreatedEntry.mockResolvedValue({ error: { message: 'insert failed' } })
+
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1994-03-12' } })
+    fireEvent.click(screen.getByText('Start my timeline'))
+
+    expect(await screen.findByRole('status')).toBeInTheDocument()
+  })
+
+  it('redirects to / immediately if the profile already has a birthdate set', async () => {
+    useAuth.mockReturnValue({
+      session: { user: { id: 'user-1' } },
+      profile: { birthdate: '1994-03-12' },
+      refreshProfile: vi.fn(),
+    })
+
+    renderPage()
+
+    expect(await screen.findByText('the timeline')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Date of birth')).not.toBeInTheDocument()
   })
 })

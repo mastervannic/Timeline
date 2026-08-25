@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { setBirthdate } from '../lib/auth'
+import { createAccountCreatedEntry } from '../lib/entries'
 
 // Slightly longer than the celebration animation's own 2.5s duration, so
 // the timeout only ever fires as a fallback once the animation has had
 // time to finish on its own.
 const CELEBRATION_FALLBACK_MS = 2800
+
+function localTodayString() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 function calculateAge(birthdateStr) {
   const birth = new Date(`${birthdateStr}T00:00:00`)
@@ -32,7 +41,7 @@ function celebrationMessage(birthdateStr) {
 }
 
 export default function BirthdateOnboarding() {
-  const { session, refreshProfile } = useAuth()
+  const { session, profile, refreshProfile } = useAuth()
   const [birthdate, setBirthdateValue] = useState('')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -52,6 +61,15 @@ export default function BirthdateOnboarding() {
       if (saveError) {
         setError(saveError.message)
         return
+      }
+      const { error: entryError } = await createAccountCreatedEntry({
+        ownerId: session.user.id,
+        date: localTodayString(),
+      }).catch((thrown) => ({ error: thrown }))
+      if (entryError) {
+        // Best-effort: the birthdate save already succeeded, so a failure
+        // here shouldn't block onboarding or be shown as a form error.
+        console.error('Failed to create the "Created Timeline Account" entry:', entryError)
       }
       await refreshProfile()
       setCelebrating(true)
@@ -83,6 +101,10 @@ export default function BirthdateOnboarding() {
     return () => clearTimeout(timer)
   }, [celebrating, goHome])
 
+  // Checked before the revisit guard below: once a submission has completed
+  // successfully, `celebrating` must win even though refreshProfile() has by
+  // then already updated `profile.birthdate` — otherwise the guard would
+  // redirect home immediately and the celebration screen would never show.
   if (celebrating) {
     return (
       <div className="max-w-sm mx-auto mt-16 p-6 bg-surface border border-border rounded-lg flex flex-col items-center gap-2 py-10">
@@ -100,6 +122,10 @@ export default function BirthdateOnboarding() {
     )
   }
 
+  if (profile?.birthdate) {
+    return <Navigate to="/" replace />
+  }
+
   return (
     <form onSubmit={handleSubmit} className="max-w-sm mx-auto mt-16 flex flex-col gap-3 p-6 bg-surface border border-border rounded-lg">
       <h2 className="text-lg font-semibold text-text">Please enter your date of birth to start your timeline</h2>
@@ -110,7 +136,7 @@ export default function BirthdateOnboarding() {
           type="date"
           value={birthdate}
           onChange={(e) => setBirthdateValue(e.target.value)}
-          max={new Date().toISOString().slice(0, 10)}
+          max={localTodayString()}
           required
           className="mt-1 border border-border-strong rounded px-2 py-1 bg-surface text-text"
         />
