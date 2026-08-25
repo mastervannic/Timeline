@@ -52,13 +52,17 @@
   }
 }
 
+/* Pops in quickly, then holds at rest so the celebration screen (and its
+   personalized message) stays visible for a couple of seconds rather than
+   vanishing the instant the pop finishes. */
 @keyframes birth-pop {
   0% { transform: scale(0.5); opacity: 0; }
-  60% { transform: scale(1.15); opacity: 1; }
+  25% { transform: scale(1.15); opacity: 1; }
+  35% { transform: scale(1); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
 }
 
 .animate-birth {
   display: inline-block;
-  animation: birth-pop 0.6s ease-out;
+  animation: birth-pop 2.5s ease-out;
 }

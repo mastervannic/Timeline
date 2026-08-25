@@ -40,9 +40,31 @@ describe('BirthdateOnboarding', () => {
     await waitFor(() => expect(setBirthdate).toHaveBeenCalledWith({ userId: 'user-1', birthdate: '1994-03-12' }))
     await waitFor(() => expect(refreshProfile).toHaveBeenCalled())
     expect(await screen.findByRole('status')).toBeInTheDocument()
+    expect(screen.getByText(/Happy belated birthday/)).toBeInTheDocument()
 
     fireEvent.animationEnd(screen.getByRole('status'))
     await waitFor(() => expect(screen.getByText('the timeline')).toBeInTheDocument())
+  })
+
+  it('calculates and displays the personalized age message', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0, 0)) // 2026-03-15
+    const refreshProfile = vi.fn().mockResolvedValue()
+    useAuth.mockReturnValue({ session: { user: { id: 'user-1' } }, refreshProfile })
+    setBirthdate.mockResolvedValue({ error: null })
+
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1994-03-12' } })
+    fireEvent.click(screen.getByText('Start my timeline'))
+
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    // Birthdate 1994-03-12, "today" 2026-03-15 -> 32 years and 3 days old.
+    expect(screen.getByText("Happy belated birthday! You're 32 years and 3 days old.")).toBeInTheDocument()
   })
 
   it('shows an error and stays on the page if saving fails', async () => {
@@ -114,7 +136,7 @@ describe('BirthdateOnboarding', () => {
     // Deliberately do NOT fire animationend — advance past the fallback
     // timeout instead and confirm navigation still happens.
     await act(async () => {
-      vi.advanceTimersByTime(900)
+      vi.advanceTimersByTime(2800)
     })
 
     expect(screen.getByText('the timeline')).toBeInTheDocument()

@@ -12,26 +12,32 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [profile, setProfile] = useState(null)
   const [profileLoading, setProfileLoading] = useState(true)
-  // Tracks whose profile fetch is currently "current," so that a slow
-  // response for a superseded user (e.g. user A signs out and user B signs
-  // in before A's request resolves) can't clobber a newer user's profile.
-  const activeUserRef = useRef(null)
+  // Monotonically increasing id of the most recently *issued* fetchProfile
+  // call. Only the response whose id still matches when it resolves is
+  // allowed to update state — this orders by issuance, not resolution, so
+  // it guards against both a superseded user (A signs out, B signs in
+  // before A's request resolves) AND two concurrent requests for the SAME
+  // user (e.g. the initial session-load fetch is still in flight when
+  // refreshProfile() issues a second one after saving a profile change) —
+  // a userId-keyed guard can't tell those two same-user requests apart and
+  // would let whichever one resolves last win, even if it was issued first.
+  const requestIdRef = useRef(0)
 
   const fetchProfile = useCallback(async (userId) => {
-    activeUserRef.current = userId
+    const requestId = ++requestIdRef.current
     try {
       const { data, error } = await supabase
         .from('profiles')
         .select('id, username, birthdate')
         .eq('id', userId)
         .single()
-      if (activeUserRef.current !== userId) return // a newer request superseded this one
+      if (requestIdRef.current !== requestId) return // a newer request superseded this one
       if (!error) setProfile(data)
     } catch {
       // Leave whatever profile state we have rather than hang on
       // profileLoading forever if the request throws (e.g. network error).
     } finally {
-      if (activeUserRef.current === userId) setProfileLoading(false)
+      if (requestIdRef.current === requestId) setProfileLoading(false)
     }
   }, [])
 
@@ -56,7 +62,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (loading) return
     if (!session?.user?.id) {
-      activeUserRef.current = null // discard any in-flight fetch for a previous user
+      requestIdRef.current++ // invalidate any in-flight fetch for a previous user
       setProfile(null)
       setProfileLoading(false)
       return

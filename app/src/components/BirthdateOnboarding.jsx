@@ -3,9 +3,33 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { setBirthdate } from '../lib/auth'
 
-// Slightly longer than the 0.6s birth-pop animation, so the timeout only
-// ever fires as a fallback once the animation has had time to finish.
-const CELEBRATION_FALLBACK_MS = 900
+// Slightly longer than the celebration animation's own 2.5s duration, so
+// the timeout only ever fires as a fallback once the animation has had
+// time to finish on its own.
+const CELEBRATION_FALLBACK_MS = 2800
+
+function calculateAge(birthdateStr) {
+  const birth = new Date(`${birthdateStr}T00:00:00`)
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+
+  let years = today.getFullYear() - birth.getFullYear()
+  let anniversary = new Date(today.getFullYear(), birth.getMonth(), birth.getDate())
+  if (today < anniversary) {
+    years -= 1
+    anniversary = new Date(today.getFullYear() - 1, birth.getMonth(), birth.getDate())
+  }
+
+  const msPerDay = 24 * 60 * 60 * 1000
+  const days = Math.round((today - anniversary) / msPerDay)
+  return { years, days }
+}
+
+function celebrationMessage(birthdateStr) {
+  const { years, days } = calculateAge(birthdateStr)
+  if (days === 0) return `Happy belated birthday! You're ${years} year${years === 1 ? '' : 's'} old today.`
+  return `Happy belated birthday! You're ${years} year${years === 1 ? '' : 's'} and ${days} day${days === 1 ? '' : 's'} old.`
+}
 
 export default function BirthdateOnboarding() {
   const { session, refreshProfile } = useAuth()
@@ -71,6 +95,7 @@ export default function BirthdateOnboarding() {
           🎉
         </span>
         <p className="text-sm font-semibold text-text">Your timeline begins!</p>
+        <p className="text-sm text-text-secondary text-center">{celebrationMessage(birthdate)}</p>
       </div>
     )
   }
