@@ -180,6 +180,19 @@ describe('BirthdateOnboarding', () => {
     expect(await screen.findByRole('status')).toBeInTheDocument()
   })
 
+  it('still shows the celebration even if creating the account-created entry throws', async () => {
+    const refreshProfile = vi.fn().mockResolvedValue()
+    useAuth.mockReturnValue({ session: { user: { id: 'user-1' } }, profile: null, refreshProfile })
+    setBirthdate.mockResolvedValue({ error: null })
+    createAccountCreatedEntry.mockRejectedValue(new Error('network down'))
+
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1994-03-12' } })
+    fireEvent.click(screen.getByText('Start my timeline'))
+
+    expect(await screen.findByRole('status')).toBeInTheDocument()
+  })
+
   it('redirects to / immediately if the profile already has a birthdate set', async () => {
     useAuth.mockReturnValue({
       session: { user: { id: 'user-1' } },
