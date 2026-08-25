@@ -73,15 +73,16 @@ describe('contactsApi', () => {
     expect(eq).toHaveBeenCalledWith('id', 'contact-1')
   })
 
-  it('getProfileByUsername fetches a single profile by username', async () => {
-    const single = vi.fn().mockResolvedValue({ data: { id: 'u2', username: 'bob' }, error: null })
+  it('getProfileByUsername fetches a single profile by username, including birthdate', async () => {
+    const single = vi.fn().mockResolvedValue({ data: { id: 'u2', username: 'bob', birthdate: '1994-03-12' }, error: null })
     const eq = vi.fn(() => ({ single }))
     const select = vi.fn(() => ({ eq }))
     supabase.from.mockReturnValue({ select })
 
     const result = await getProfileByUsername('bob')
 
+    expect(select).toHaveBeenCalledWith('id, username, birthdate')
     expect(eq).toHaveBeenCalledWith('username', 'bob')
-    expect(result).toEqual({ id: 'u2', username: 'bob' })
+    expect(result).toEqual({ id: 'u2', username: 'bob', birthdate: '1994-03-12' })
   })
 })
