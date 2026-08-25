@@ -91,6 +91,16 @@ describe('AddEntryForm', () => {
     expect(cancelled).toBe(true)
   })
 
+  it('sets the date input min to minDate when provided', () => {
+    render(<AddEntryForm onSubmit={() => {}} onCancel={() => {}} contacts={contacts} minDate="1994-03-12" />)
+    expect(screen.getByLabelText('Date')).toHaveAttribute('min', '1994-03-12')
+  })
+
+  it('leaves the date input unbounded when minDate is not provided', () => {
+    render(<AddEntryForm onSubmit={() => {}} onCancel={() => {}} contacts={contacts} />)
+    expect(screen.getByLabelText('Date')).not.toHaveAttribute('min')
+  })
+
   it('does not call onCancel when the form content itself is clicked', () => {
     let cancelled = false
     render(<AddEntryForm onSubmit={() => {}} onCancel={() => { cancelled = true }} contacts={contacts} />)

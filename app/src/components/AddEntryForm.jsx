@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useCloseOnEscape } from '../lib/useCloseOnEscape'
 
-export default function AddEntryForm({ onSubmit, onCancel, contacts, submitError }) {
+export default function AddEntryForm({ onSubmit, onCancel, contacts, submitError, minDate }) {
   const [date, setDate] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -57,6 +57,7 @@ export default function AddEntryForm({ onSubmit, onCancel, contacts, submitError
             aria-label="Date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
+            min={minDate || undefined}
             required
             className="flex-1 border border-border-strong rounded px-2 py-1 bg-surface text-text"
           />
