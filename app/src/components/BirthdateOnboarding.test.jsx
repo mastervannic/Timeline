@@ -58,6 +58,22 @@ describe('BirthdateOnboarding', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
+  it('shows an error and re-enables the button if setBirthdate throws', async () => {
+    useAuth.mockReturnValue({ session: { user: { id: 'user-1' } }, refreshProfile: vi.fn() })
+    setBirthdate.mockRejectedValue(new Error('network down'))
+
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1994-03-12' } })
+    fireEvent.click(screen.getByText('Start my timeline'))
+
+    await waitFor(() =>
+      expect(screen.getByText('Something went wrong saving your birthdate. Please try again.')).toBeInTheDocument()
+    )
+    const button = await screen.findByText('Start my timeline')
+    expect(button).not.toBeDisabled()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
   it('disables the submit button and shows a saving state while the request is in flight', async () => {
     useAuth.mockReturnValue({ session: { user: { id: 'user-1' } }, refreshProfile: vi.fn() })
     let resolveSave

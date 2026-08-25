@@ -23,16 +23,24 @@ export default function BirthdateOnboarding() {
     e.preventDefault()
     setError(null)
     setSubmitting(true)
-    const { error: saveError } = await setBirthdate({ userId: session.user.id, birthdate })
-    if (saveError) {
-      setError(saveError.message)
+    try {
+      const { error: saveError } = await setBirthdate({ userId: session.user.id, birthdate })
+      if (saveError) {
+        setError(saveError.message)
+        return
+      }
+      await refreshProfile()
+      setCelebrating(true)
+    } catch {
+      // A thrown error (e.g. network failure) rather than a returned
+      // { error } — same recoverable-error treatment either way, so the
+      // user isn't stuck on a disabled "Saving…" button with no way out.
+      setError('Something went wrong saving your birthdate. Please try again.')
+    } finally {
+      // Harmless once celebrating is true — the form (and this button)
+      // has already unmounted by then.
       setSubmitting(false)
-      return
     }
-    await refreshProfile()
-    // Left true through the celebration transition — the form unmounts, so
-    // there's nothing left to re-enable.
-    setCelebrating(true)
   }
 
   const goHome = useCallback(() => {
