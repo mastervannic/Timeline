@@ -47,4 +47,57 @@ describe('App', () => {
 
     expect(await screen.findByText('Please enter your date of birth to start your timeline')).toBeInTheDocument()
   })
+
+  it('renders the timeline when logged in with a birthdate set', async () => {
+    supabase.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'user-1' } } } })
+
+    // Rendering "/" also mounts TimelinePage, which pulls in TimelineContext
+    // (supabase.from('entries').select('*').eq('owner_id', ...).order('date', ...))
+    // and, for an own-timeline view, contactsApi.listContacts
+    // (supabase.from('contacts').select(...).or(...)) — see TimelineContext.jsx
+    // and lib/contactsApi.js. Branch on the table name so each caller gets the
+    // chain shape it actually calls.
+    supabase.from.mockImplementation((table) => {
+      if (table === 'profiles') {
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              single: vi.fn().mockResolvedValue({
+                data: { id: 'user-1', username: 'alice', birthdate: '1994-03-12' },
+                error: null,
+              }),
+            })),
+          })),
+        }
+      }
+      if (table === 'entries') {
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              order: vi.fn().mockResolvedValue({ data: [], error: null }),
+            })),
+          })),
+        }
+      }
+      if (table === 'contacts') {
+        return {
+          select: vi.fn(() => ({
+            or: vi.fn().mockResolvedValue({ data: [], error: null }),
+          })),
+        }
+      }
+      throw new Error(`Unexpected supabase.from table in test: ${table}`)
+    })
+
+    render(<App />)
+
+    // Proves the full ProtectedRoute -> RequireBirthdate -> TimelinePage
+    // composition rendered the real timeline, not just "didn't crash": the
+    // empty-state copy from TimelineView plus a Born marker derived from the
+    // fetched profile's birthdate. Locale-proof: assert on the marker's
+    // testid/text rather than the exact formatted date string.
+    expect(await screen.findByText('Your timeline starts here')).toBeInTheDocument()
+    expect(screen.getByTestId('born-marker')).toHaveTextContent('Born')
+    expect(screen.getByTestId('born-marker')).toHaveTextContent('1994')
+  })
 })
