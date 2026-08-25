@@ -9,7 +9,7 @@ import EntryDetail from '../components/EntryDetail'
 import AddEntryForm from '../components/AddEntryForm'
 import ContactsPanel from '../components/ContactsPanel'
 
-function TimelineShell({ ownerId, isOwnTimeline, contacts }) {
+function TimelineShell({ ownerId, isOwnTimeline, contacts, birthdate }) {
   const { addEntry } = useTimeline()
   const [selectedEntry, setSelectedEntry] = useState(null)
   const [showAddForm, setShowAddForm] = useState(false)
@@ -25,6 +25,7 @@ function TimelineShell({ ownerId, isOwnTimeline, contacts }) {
         onSelectEntry={setSelectedEntry}
         isOwnTimeline={isOwnTimeline}
         onAddEntry={() => setShowAddForm(true)}
+        birthdate={birthdate}
       />
       {isOwnTimeline && (
         <ContactsPanel currentUserId={ownerId} isOpen={showContacts} onClose={() => setShowContacts(false)} />
@@ -39,6 +40,7 @@ function TimelineShell({ ownerId, isOwnTimeline, contacts }) {
       {showAddForm && (
         <AddEntryForm
           contacts={contacts}
+          minDate={birthdate}
           onSubmit={async (entry) => {
             const { error } = await addEntry(entry)
             if (error) {
@@ -71,7 +73,7 @@ function TimelineShell({ ownerId, isOwnTimeline, contacts }) {
 // commits — a full remount closes that off structurally rather than
 // relying on manually resetting each piece of state in the right order.
 function TimelinePageForRoute() {
-  const { session } = useAuth()
+  const { session, profile: authProfile } = useAuth()
   const { username } = useParams()
   const isOwnTimeline = !username
 
@@ -81,6 +83,11 @@ function TimelinePageForRoute() {
   const [ownerId, setOwnerId] = useState(isOwnTimeline ? session.user.id : null)
   const [profileLoading, setProfileLoading] = useState(!isOwnTimeline)
   const [profileNotFound, setProfileNotFound] = useState(false)
+  const [viewedBirthdate, setViewedBirthdate] = useState(isOwnTimeline ? (authProfile?.birthdate ?? null) : null)
+
+  useEffect(() => {
+    if (isOwnTimeline) setViewedBirthdate(authProfile?.birthdate ?? null)
+  }, [isOwnTimeline, authProfile])
 
   useEffect(() => {
     if (isOwnTimeline) {
@@ -94,6 +101,7 @@ function TimelinePageForRoute() {
     getProfileByUsername(username)
       .then((profile) => {
         setOwnerId(profile.id)
+        setViewedBirthdate(profile.birthdate ?? null)
         setProfileLoading(false)
       })
       .catch(() => {
@@ -128,7 +136,7 @@ function TimelinePageForRoute() {
 
   return (
     <TimelineProvider ownerId={ownerId}>
-      <TimelineShell ownerId={ownerId} isOwnTimeline={isOwnTimeline} contacts={acceptedContacts} />
+      <TimelineShell ownerId={ownerId} isOwnTimeline={isOwnTimeline} contacts={acceptedContacts} birthdate={viewedBirthdate} />
     </TimelineProvider>
   )
 }
